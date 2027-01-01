@@ -37,52 +37,52 @@ export const PlatformAdminView: React.FC<PlatformAdminViewProps> = ({
       {/* Title */}
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight text-[#141518]">Platform Control Plane</h1>
+          <h1 className="text-xl font-bold tracking-tight text-[#141518]">All businesses</h1>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black text-[#D4FF00] uppercase font-bold">
-            SaaS Owner
+            Looply team view
           </span>
         </div>
         <p className="text-xs text-[#6B7280]">
-          Looply multi-tenant overview across Mumbai districts (Bandra, Colaba, Byculla, Juhu)
+          What the Looply team would see. These three businesses are made up.
         </p>
       </div>
 
       {/* Platform-level KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="p-4 rounded-2xl bg-white border border-[#E8E8E4] space-y-1">
-          <div className="text-xs text-[#6B7280]">Registered Merchants</div>
+          <div className="text-xs text-[#6B7280]">Businesses</div>
           <div className="text-2xl font-bold font-mono text-[#141518] tabular-nums">{totalBusinesses}</div>
-          <div className="text-[11px] text-emerald-700 font-medium">{activeBusinesses} currently active</div>
+          <div className="text-[11px] text-emerald-700 font-medium">{activeBusinesses} active</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E8E8E4] space-y-1">
-          <div className="text-xs text-[#6B7280]">Total Patrons Enrolled</div>
+          <div className="text-xs text-[#6B7280]">Customers</div>
           <div className="text-2xl font-bold font-mono text-[#141518] tabular-nums">{totalCustomers}</div>
-          <div className="text-[11px] text-[#6B7280]">Across all merchant programs</div>
+          <div className="text-[11px] text-[#6B7280]">Across all businesses</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E8E8E4] space-y-1">
-          <div className="text-xs text-[#6B7280]">Total Transactions</div>
+          <div className="text-xs text-[#6B7280]">Stamps and rewards</div>
           <div className="text-2xl font-bold font-mono text-[#141518] tabular-nums">{totalTransactions}</div>
-          <div className="text-[11px] text-[#6B7280]">Append-only verified events</div>
+          <div className="text-[11px] text-[#6B7280]">Entries in the activity log</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-[#E8E8E4] space-y-1">
-          <div className="text-xs text-[#6B7280]">Operating Market</div>
+          <div className="text-xs text-[#6B7280]">Launch city</div>
           <div className="text-lg font-bold text-[#141518]">Mumbai, India</div>
-          <div className="text-[11px] font-mono text-[#6B7280]">Currency: INR (₹)</div>
+          <div className="text-[11px] font-mono text-[#6B7280]">Prices in ₹</div>
         </div>
       </div>
 
       {/* Businesses Table */}
       <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
         <div className="p-4 border-b border-[#E8E8E4] flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#141518]">Registered Merchant Tenants</h2>
-          <span className="text-xs text-[#6B7280]">{businesses.length} Total</span>
+          <h2 className="text-sm font-semibold text-[#141518]">Businesses</h2>
+          <span className="text-xs text-[#6B7280]">{businesses.length} in total</span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full whitespace-nowrap text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[#E8E8E4] bg-[#FBFBFA] text-[#6B7280] text-[11px] font-medium">
                 <th className="py-3 px-4">Business Name</th>
@@ -125,15 +125,15 @@ export const PlatformAdminView: React.FC<PlatformAdminViewProps> = ({
                   </td>
 
                   <td className="py-3 px-4 text-[#6B7280]">
-                    {new Date(biz.createdAt).toLocaleDateString()}
+                    {new Date(biz.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </td>
 
-                  <td className="py-3 px-4 text-right space-x-2">
+                  <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                     <button
                       onClick={() => onSelectBusiness(biz.id)}
                       className="px-2.5 py-1 rounded-lg border border-[#E8E8E4] text-[#141518] hover:bg-[#F6F6F4] font-medium transition-colors"
                     >
-                      Inspect Dashboard
+                      Open
                     </button>
                     <button
                       onClick={() => handleToggle(biz.id)}

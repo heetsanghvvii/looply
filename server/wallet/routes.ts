@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { Router, Request, Response } from 'express';
 import { getWalletConfigStatus } from './certificates.js';
 import { 
@@ -9,7 +10,7 @@ import { sendWalletPassUpdatePush, recentPushLogs } from './apns.js';
 
 export const walletRouter = Router();
 
-// In-memory registry for device registrations and active pass tokens (backed by Supabase when live)
+// In-memory registry for device registrations and active pass tokens (lost on restart)
 export interface DeviceRegistration {
   deviceLibraryId: string;
   passTypeId: string;
@@ -20,25 +21,24 @@ export interface DeviceRegistration {
 }
 
 export const registeredDevices: DeviceRegistration[] = [];
-export const passAuthTokens: Record<string, string> = {
-  // Pre-seed known tokens
-  'LPL-79FA-9B31': 'token_aarav_mehta_9876543210',
-  'LPL-42C1-88E2': 'token_diya_sharma_1234567890',
-  'LPL-93D4-51F0': 'token_rohit_patel_5544332211',
-  'LPL-18B7-77A3': 'token_ananya_iyer_9988776655',
-};
+export const passAuthTokens: Record<string, string> = {};
+
+// One random secret per pass. Held in memory, so a restart resets it.
+function getPassAuthToken(cardToken: string): string {
+  return (passAuthTokens[cardToken] ??= randomBytes(24).toString('hex'));
+}
 
 // Mock data provider for pass generation when live database is querying or fallback
 function getPassDataForCard(cardToken: string) {
-  // Subko Specialty Coffee & Bakehouse sample data
+  // Made-up sample data, matching src/lib/seed.ts
   const sampleCustomers: Record<string, any> = {
     'LPL-79FA-9B31': {
       customer: { id: 'c-1', cardToken: 'LPL-79FA-9B31', displayName: 'Aarav Mehta' },
-      membership: { id: 'm-1', currentStamps: 4, totalLifetimeStamps: 14, rewardsEarned: 2, rewardsRedeemed: 2 },
+      membership: { id: 'm-1', currentStamps: 4, totalLifetimeStamps: 10, rewardsEarned: 1, rewardsRedeemed: 1 },
     },
     'LPL-42C1-88E2': {
       customer: { id: 'c-2', cardToken: 'LPL-42C1-88E2', displayName: 'Diya Sharma' },
-      membership: { id: 'm-2', currentStamps: 6, totalLifetimeStamps: 18, rewardsEarned: 3, rewardsRedeemed: 2 },
+      membership: { id: 'm-2', currentStamps: 6, totalLifetimeStamps: 12, rewardsEarned: 2, rewardsRedeemed: 1 },
     },
     'LPL-93D4-51F0': {
       customer: { id: 'c-3', cardToken: 'LPL-93D4-51F0', displayName: 'Rohit Patel' },
@@ -46,7 +46,7 @@ function getPassDataForCard(cardToken: string) {
     },
     'LPL-18B7-77A3': {
       customer: { id: 'c-4', cardToken: 'LPL-18B7-77A3', displayName: 'Ananya Iyer' },
-      membership: { id: 'm-4', currentStamps: 5, totalLifetimeStamps: 11, rewardsEarned: 1, rewardsRedeemed: 1 },
+      membership: { id: 'm-4', currentStamps: 5, totalLifetimeStamps: 5, rewardsEarned: 0, rewardsRedeemed: 0 },
     },
   };
 
@@ -58,19 +58,19 @@ function getPassDataForCard(cardToken: string) {
   return {
     business: {
       id: 'biz-1',
-      name: 'Subko Specialty Coffee & Bakehouse',
+      name: 'Neem & Nimbus Cafe',
       category: 'cafe',
       area: 'Bandra West',
       city: 'Mumbai',
-      address: '2-5, Chapel Road, Ranwar, Bandra West',
-      phone: '+91 91522 91522',
+      address: 'Shop 1, Example Lane',
+      phone: '+91 00000 00001',
     },
     programme: {
       id: 'prog-1',
-      name: 'Subko Roasters Stamp Card',
-      description: 'Buy 5 artisanal coffees or brews and enjoy your 6th drink on the house.',
+      name: 'Coffee Stamp Card',
+      description: 'One stamp for every drink. Collect 6 stamps and the next drink is free.',
       stampsRequired: 6,
-      rewardDescription: 'Free Specialty Pour-Over or Artisanal Latte',
+      rewardDescription: 'Free coffee of your choice',
     },
     customer: selected.customer,
     membership: selected.membership,
@@ -106,11 +106,7 @@ walletRouter.get('/passes/:cardToken/download', async (req: Request, res: Respon
 
   try {
     const passData = getPassDataForCard(cardToken);
-    let authToken = passAuthTokens[cardToken];
-    if (!authToken) {
-      authToken = `token_${cardToken}_${Date.now()}`;
-      passAuthTokens[cardToken] = authToken;
-    }
+    const authToken = getPassAuthToken(cardToken);
 
     const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
@@ -146,7 +142,7 @@ walletRouter.get('/passes/:cardToken/preview-json', (req: Request, res: Response
   const { cardToken } = req.params;
   const passData = getPassDataForCard(cardToken);
   const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-  const authToken = passAuthTokens[cardToken] || 'sample_auth_token_secret_123';
+  const authToken = 'hidden-in-preview';
 
   const passJson = buildPassJsonObject({
     ...passData,
@@ -192,11 +188,7 @@ function verifyApplePassAuth(req: Request, serialNumber: string): boolean {
   const tokenProvided = match[1];
   const expectedToken = passAuthTokens[serialNumber];
 
-  // In production verify exact match
-  if (expectedToken && expectedToken !== tokenProvided) {
-    return false;
-  }
-  return true;
+  return Boolean(expectedToken) && expectedToken === tokenProvided;
 }
 
 // A. Register a Device for Pass Updates
@@ -294,7 +286,7 @@ walletRouter.get('/v1/passes/:passTypeId/:serialNumber', async (req: Request, re
 
   try {
     const passData = getPassDataForCard(serialNumber);
-    const authToken = passAuthTokens[serialNumber] || 'token_passkit_auth';
+    const authToken = getPassAuthToken(serialNumber);
     const appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
     const pkpassBuffer = await generateSignedPkpass({

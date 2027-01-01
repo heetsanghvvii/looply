@@ -43,7 +43,7 @@ export const CustomerEnrollView: React.FC<CustomerEnrollViewProps> = ({
           {business.logoInitial || 'L'}
         </div>
         <h1 className="text-xl font-bold tracking-tight text-[#141518]">
-          Join {business.name} Loyalty
+          Get your {business.name} card
         </h1>
         <p className="text-xs text-[#6B7280]">
           {business.area}, Mumbai · {business.tagline}
@@ -54,23 +54,24 @@ export const CustomerEnrollView: React.FC<CustomerEnrollViewProps> = ({
       <div className="p-4 rounded-2xl bg-[#141518] text-white space-y-2">
         <div className="text-[10px] font-mono text-[#D4FF00] uppercase tracking-wider flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          Member Reward Milestone
+          The reward
         </div>
         <div className="text-sm font-bold text-white">
-          Collect {programme.stampsRequired} Stamps &rarr; {programme.rewardDescription}
+          Collect {programme.stampsRequired} stamps: {programme.rewardDescription}
         </div>
         <p className="text-[11px] text-neutral-400">
-          Earn stamps at checkout. No mobile app download needed. Works with Apple Wallet.
+          Opens in your phone's browser, on Android and iPhone. No app to install.
         </p>
       </div>
 
       {/* Enrollment Form */}
       <form onSubmit={handleSubmit} className="p-6 rounded-2xl bg-white border border-[#E8E8E4] shadow-sm space-y-4 text-xs">
-        <h2 className="font-semibold text-[#141518]">Create Your Digital Card</h2>
+        <h2 className="font-semibold text-[#141518]">Create your card</h2>
 
         <div className="space-y-1">
-          <label className="font-medium text-[#141518]">Your Name</label>
+          <label htmlFor="join-name" className="font-medium text-[#141518]">Your name</label>
           <input
+            id="join-name"
             type="text"
             required
             value={displayName}
@@ -82,14 +83,15 @@ export const CustomerEnrollView: React.FC<CustomerEnrollViewProps> = ({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <label className="font-medium text-[#141518]">Phone Number (Optional)</label>
-            <span className="text-[10px] text-[#9CA3AF]">For account recovery</span>
+            <label htmlFor="join-phone" className="font-medium text-[#141518]">Phone (optional)</label>
+            <span className="text-[10px] text-[#9CA3AF]">To recover a lost card</span>
           </div>
           <input
+            id="join-phone"
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 98200 •••••"
+            placeholder="+91 00000 00000"
             className="w-full px-3.5 py-2.5 rounded-xl bg-[#F6F6F4] border border-transparent focus:border-[#141518] outline-none font-mono text-xs"
           />
         </div>
@@ -97,7 +99,7 @@ export const CustomerEnrollView: React.FC<CustomerEnrollViewProps> = ({
         <div className="p-3 rounded-xl bg-[#FBFBFA] border border-[#E8E8E4] flex items-start gap-2 text-[11px] text-[#6B7280]">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           <span>
-            We respect your privacy. You receive a unique, unguessable card URL. Your phone number is never shared publicly.
+            Demo: what you type stays in this browser and is not sent anywhere. Please use a made-up name and number.
           </span>
         </div>
 
@@ -106,7 +108,7 @@ export const CustomerEnrollView: React.FC<CustomerEnrollViewProps> = ({
           disabled={isSubmitting}
           className="w-full h-11 rounded-xl bg-[#141518] text-white hover:bg-black font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99] cursor-pointer"
         >
-          <span>Issue My Digital Pass</span>
+          <span>Get my card</span>
           <ArrowRight className="w-4 h-4 text-[#D4FF00]" />
         </button>
       </form>

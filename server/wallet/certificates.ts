@@ -29,7 +29,7 @@ export function getWalletConfigStatus(): WalletCredentialStatus {
   const apnsPem = cleanPem(process.env.APPLE_APNS_AUTH_KEY_PEM);
 
   const passTypeIdConfigured = Boolean(passTypeId && passTypeId.trim());
-  if (!passTypeIdConfigured) missingItems.push('APPLE_PASS_TYPE_IDENTIFIER (e.g. pass.com.looply.loyalty)');
+  if (!passTypeIdConfigured) missingItems.push('APPLE_PASS_TYPE_IDENTIFIER (e.g. pass.com.example.looply)');
 
   const teamIdConfigured = Boolean(teamId && teamId.trim());
   if (!teamIdConfigured) missingItems.push('APPLE_TEAM_IDENTIFIER (10-character Apple Developer Team ID)');

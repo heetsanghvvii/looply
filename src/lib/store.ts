@@ -4,333 +4,20 @@ import {
   Customer, 
   CustomerMembership, 
   LoyaltyTransaction, 
-  RewardRedemption, 
   StaffMember, 
   AuditLog 
 } from '../types/index.ts';
-
-// Initial Mumbai Seed Data
-export const INITIAL_BUSINESSES: Business[] = [
-  {
-    id: 'biz-1',
-    name: 'Subko Specialty Coffee & Bakehouse',
-    slug: 'subko-coffee-bandra',
-    category: 'cafe',
-    tagline: 'From the Subcontinent, for the World',
-    currency: 'INR',
-    city: 'Mumbai',
-    area: 'Bandra West',
-    address: '2-5, Chapel Road, Ranwar Village, Bandra West',
-    phone: '+91 91522 91522',
-    email: 'contact@subko.cr',
-    logoInitial: 'S',
-    primaryColor: '#141518',
-    accentColor: '#D4FF00',
-    isActive: true,
-    createdAt: '2026-01-10T08:00:00Z',
-    updatedAt: '2026-10-20T10:30:00Z',
-  },
-  {
-    id: 'biz-2',
-    name: 'Truefitt & Hill Heritage Barbers',
-    slug: 'truefitt-hill-colaba',
-    category: 'salon_barber',
-    tagline: 'Curators of Classic Grooming Since 1805',
-    currency: 'INR',
-    city: 'Mumbai',
-    area: 'Colaba',
-    address: 'Forbes Building, 10 Charanjit Rai Marg, Colaba',
-    phone: '+91 98200 44211',
-    email: 'colaba@truefitthill.in',
-    logoInitial: 'T',
-    primaryColor: '#10172A',
-    accentColor: '#D4FF00',
-    isActive: true,
-    createdAt: '2026-02-14T11:00:00Z',
-    updatedAt: '2026-10-18T14:20:00Z',
-  },
-  {
-    id: 'biz-3',
-    name: 'Bombay Sweet Shop',
-    slug: 'bombay-sweet-shop-byculla',
-    category: 'dessert_bakery',
-    tagline: 'Mithai Reimagined with Contemporary Playfulness',
-    currency: 'INR',
-    city: 'Mumbai',
-    area: 'Byculla',
-    address: 'Unit 1, JAK Compound, Dadoji Konddeo Cross Lane, Byculla',
-    phone: '+91 91361 92686',
-    email: 'orders@bombaysweetshop.com',
-    logoInitial: 'B',
-    primaryColor: '#1F1E1C',
-    accentColor: '#D4FF00',
-    isActive: true,
-    createdAt: '2026-03-01T09:30:00Z',
-    updatedAt: '2026-10-22T16:45:00Z',
-  },
-  {
-    id: 'biz-4',
-    name: 'Reset Fitness Club',
-    slug: 'reset-fitness-bandra',
-    category: 'gym_fitness',
-    tagline: 'High-Performance Functional Strength & Recovery',
-    currency: 'INR',
-    city: 'Mumbai',
-    area: 'Bandra West',
-    address: 'Bombay Art Society, KC Marg, Bandra Reclamation',
-    phone: '+91 98330 01122',
-    email: 'hello@resetlife.in',
-    logoInitial: 'R',
-    primaryColor: '#18181B',
-    accentColor: '#D4FF00',
-    isActive: true,
-    createdAt: '2026-04-12T07:00:00Z',
-    updatedAt: '2026-10-15T12:00:00Z',
-  },
-];
-
-export const INITIAL_PROGRAMMES: LoyaltyProgramme[] = [
-  {
-    id: 'prog-1',
-    businessId: 'biz-1',
-    name: 'Subko Roasters Stamp Card',
-    description: 'Buy 5 artisanal coffees or brews and enjoy your 6th drink on the house.',
-    rewardType: 'free_item',
-    stampsRequired: 6,
-    rewardDescription: 'Free Specialty Pour-Over or Artisanal Latte',
-    status: 'active',
-    iconType: 'coffee',
-    startDate: '2026-01-01',
-    createdAt: '2026-01-15T10:00:00Z',
-    updatedAt: '2026-10-20T10:30:00Z',
-  },
-  {
-    id: 'prog-2',
-    businessId: 'biz-1',
-    name: 'Craft Bakehouse Circle',
-    description: 'Collect 8 stamps with any sourdough loaf or viennoiserie item.',
-    rewardType: 'free_item',
-    stampsRequired: 8,
-    rewardDescription: 'Complimentary Twice-Baked Almond Croissant or Babka',
-    status: 'active',
-    iconType: 'cake',
-    startDate: '2026-02-01',
-    createdAt: '2026-02-01T12:00:00Z',
-    updatedAt: '2026-10-20T10:30:00Z',
-  },
-  {
-    id: 'prog-3',
-    businessId: 'biz-2',
-    name: 'Royal Heritage Grooming',
-    description: 'Receive a stamp with every Royal Shave or Haircut service in Colaba.',
-    rewardType: 'service_upgrade',
-    stampsRequired: 5,
-    rewardDescription: 'Complimentary Scalp Therapy or Luxury Beard Trim',
-    status: 'active',
-    iconType: 'scissors',
-    startDate: '2026-02-15',
-    createdAt: '2026-02-15T10:00:00Z',
-    updatedAt: '2026-10-18T14:20:00Z',
-  },
-  {
-    id: 'prog-4',
-    businessId: 'biz-3',
-    name: 'Mithai Aficionado Club',
-    description: 'Earn 1 stamp for every box of artisanal confections purchased.',
-    rewardType: 'free_item',
-    stampsRequired: 5,
-    rewardDescription: 'Assorted 9-Piece Heritage Mithai Gift Box',
-    status: 'active',
-    iconType: 'gift',
-    startDate: '2026-03-01',
-    createdAt: '2026-03-01T10:00:00Z',
-    updatedAt: '2026-10-22T16:45:00Z',
-  },
-];
-
-export const INITIAL_CUSTOMERS: Customer[] = [
-  {
-    id: 'cust-1',
-    cardToken: 'LPL-79FA-9B31',
-    displayName: 'Aarav Mehta',
-    phone: '+91 98201 •••••',
-    email: 'aarav.m@example.com',
-    createdAt: '2026-03-12T14:20:00Z',
-    lastVisitAt: '2026-10-27T16:45:00Z',
-  },
-  {
-    id: 'cust-2',
-    cardToken: 'LPL-42C1-88E2',
-    displayName: 'Diya Sharma',
-    phone: '+91 99302 •••••',
-    email: 'diya.s@example.com',
-    createdAt: '2026-04-05T09:15:00Z',
-    lastVisitAt: '2026-10-28T11:30:00Z',
-  },
-  {
-    id: 'cust-3',
-    cardToken: 'LPL-93D4-51F0',
-    displayName: 'Rohit Patel',
-    phone: '+91 98190 •••••',
-    email: 'rohit.p@example.com',
-    createdAt: '2026-05-18T17:10:00Z',
-    lastVisitAt: '2026-10-26T18:00:00Z',
-  },
-  {
-    id: 'cust-4',
-    cardToken: 'LPL-18B7-77A3',
-    displayName: 'Ananya Iyer',
-    phone: '+91 98205 •••••',
-    email: 'ananya.i@example.com',
-    createdAt: '2026-06-20T13:40:00Z',
-    lastVisitAt: '2026-10-28T09:20:00Z',
-  },
-];
-
-export const INITIAL_MEMBERSHIPS: CustomerMembership[] = [
-  {
-    id: 'mem-1',
-    businessId: 'biz-1',
-    programmeId: 'prog-1',
-    customerId: 'cust-1',
-    currentStamps: 4,
-    totalLifetimeStamps: 14,
-    rewardsEarned: 2,
-    rewardsRedeemed: 2,
-    activeRewardAvailable: false,
-    enrolledAt: '2026-03-12T14:20:00Z',
-    lastStampAt: '2026-10-27T16:45:00Z',
-  },
-  {
-    id: 'mem-2',
-    businessId: 'biz-1',
-    programmeId: 'prog-1',
-    customerId: 'cust-2',
-    currentStamps: 6, // 6/6 -> Reward ready to redeem!
-    totalLifetimeStamps: 18,
-    rewardsEarned: 3,
-    rewardsRedeemed: 2,
-    activeRewardAvailable: true,
-    enrolledAt: '2026-04-05T09:15:00Z',
-    lastStampAt: '2026-10-28T11:30:00Z',
-  },
-  {
-    id: 'mem-3',
-    businessId: 'biz-1',
-    programmeId: 'prog-1',
-    customerId: 'cust-3',
-    currentStamps: 2,
-    totalLifetimeStamps: 2,
-    rewardsEarned: 0,
-    rewardsRedeemed: 0,
-    activeRewardAvailable: false,
-    enrolledAt: '2026-05-18T17:10:00Z',
-    lastStampAt: '2026-10-26T18:00:00Z',
-  },
-  {
-    id: 'mem-4',
-    businessId: 'biz-1',
-    programmeId: 'prog-2',
-    customerId: 'cust-4',
-    currentStamps: 5,
-    totalLifetimeStamps: 11,
-    rewardsEarned: 1,
-    rewardsRedeemed: 1,
-    activeRewardAvailable: false,
-    enrolledAt: '2026-06-20T13:40:00Z',
-    lastStampAt: '2026-10-28T09:20:00Z',
-  },
-];
-
-export const INITIAL_STAFF: StaffMember[] = [
-  {
-    id: 'staff-1',
-    businessId: 'biz-1',
-    name: 'Vikram Merchant',
-    email: 'vikram@subko.cr',
-    role: 'owner',
-    pinCode: '1234',
-    isActive: true,
-    createdAt: '2026-01-10T08:00:00Z',
-  },
-  {
-    id: 'staff-2',
-    businessId: 'biz-1',
-    name: 'Pooja Kulkarni',
-    email: 'pooja.barista@subko.cr',
-    role: 'staff',
-    pinCode: '5678',
-    isActive: true,
-    createdAt: '2026-02-01T09:00:00Z',
-  },
-  {
-    id: 'staff-3',
-    businessId: 'biz-1',
-    name: 'Kabir Fernandes',
-    email: 'kabir.shift@subko.cr',
-    role: 'manager',
-    pinCode: '9012',
-    isActive: true,
-    createdAt: '2026-03-15T10:00:00Z',
-  },
-];
-
-export const INITIAL_TRANSACTIONS: LoyaltyTransaction[] = [
-  {
-    id: 'tx-1',
-    idempotencyKey: 'idemp_subko_init_01',
-    businessId: 'biz-1',
-    programmeId: 'prog-1',
-    customerId: 'cust-2',
-    membershipId: 'mem-2',
-    staffId: 'staff-2',
-    staffName: 'Pooja Kulkarni',
-    type: 'stamp_awarded',
-    stampChange: 1,
-    stampsAfter: 6,
-    notes: 'Flat White order at Ranwar counter',
-    timestamp: '2026-10-28T11:30:00Z',
-  },
-  {
-    id: 'tx-2',
-    idempotencyKey: 'idemp_subko_init_02',
-    businessId: 'biz-1',
-    programmeId: 'prog-1',
-    customerId: 'cust-1',
-    membershipId: 'mem-1',
-    staffId: 'staff-2',
-    staffName: 'Pooja Kulkarni',
-    type: 'stamp_awarded',
-    stampChange: 1,
-    stampsAfter: 4,
-    notes: 'Iced Americano + Almond Croissant',
-    timestamp: '2026-10-27T16:45:00Z',
-  },
-  {
-    id: 'tx-3',
-    idempotencyKey: 'idemp_subko_init_03',
-    businessId: 'biz-1',
-    programmeId: 'prog-1',
-    customerId: 'cust-1',
-    membershipId: 'mem-1',
-    staffId: 'staff-1',
-    staffName: 'Vikram Merchant',
-    type: 'reward_redeemed',
-    stampChange: -6,
-    stampsAfter: 0,
-    notes: 'Redeemed: Free Specialty Pour-Over or Artisanal Latte',
-    timestamp: '2026-10-15T14:10:00Z',
-  },
-];
+import { buildSeed } from './seed.ts';
+import { requestWalletPassUpdate } from './wallet.ts';
 
 const STORAGE_KEYS = {
-  BUSINESSES: 'looply_db_businesses_v2',
-  PROGRAMMES: 'looply_db_programmes_v2',
-  CUSTOMERS: 'looply_db_customers_v2',
-  MEMBERSHIPS: 'looply_db_memberships_v2',
-  TRANSACTIONS: 'looply_db_transactions_v2',
-  STAFF: 'looply_db_staff_v2',
-  AUDIT: 'looply_db_audit_v2',
+  BUSINESSES: 'looply_db_businesses_v3',
+  PROGRAMMES: 'looply_db_programmes_v3',
+  CUSTOMERS: 'looply_db_customers_v3',
+  MEMBERSHIPS: 'looply_db_memberships_v3',
+  TRANSACTIONS: 'looply_db_transactions_v3',
+  STAFF: 'looply_db_staff_v3',
+  AUDIT: 'looply_db_audit_v3',
 };
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -351,14 +38,16 @@ function saveToStorage<T>(key: string, val: T) {
   }
 }
 
-// In-memory + LocalStorage unified store
+const seed = buildSeed();
+
+// In-memory store, saved to this browser's localStorage
 class LoyaltyStore {
-  businesses: Business[] = loadFromStorage(STORAGE_KEYS.BUSINESSES, INITIAL_BUSINESSES);
-  programmes: LoyaltyProgramme[] = loadFromStorage(STORAGE_KEYS.PROGRAMMES, INITIAL_PROGRAMMES);
-  customers: Customer[] = loadFromStorage(STORAGE_KEYS.CUSTOMERS, INITIAL_CUSTOMERS);
-  memberships: CustomerMembership[] = loadFromStorage(STORAGE_KEYS.MEMBERSHIPS, INITIAL_MEMBERSHIPS);
-  transactions: LoyaltyTransaction[] = loadFromStorage(STORAGE_KEYS.TRANSACTIONS, INITIAL_TRANSACTIONS);
-  staff: StaffMember[] = loadFromStorage(STORAGE_KEYS.STAFF, INITIAL_STAFF);
+  businesses: Business[] = loadFromStorage(STORAGE_KEYS.BUSINESSES, seed.businesses);
+  programmes: LoyaltyProgramme[] = loadFromStorage(STORAGE_KEYS.PROGRAMMES, seed.programmes);
+  customers: Customer[] = loadFromStorage(STORAGE_KEYS.CUSTOMERS, seed.customers);
+  memberships: CustomerMembership[] = loadFromStorage(STORAGE_KEYS.MEMBERSHIPS, seed.memberships);
+  transactions: LoyaltyTransaction[] = loadFromStorage(STORAGE_KEYS.TRANSACTIONS, seed.transactions);
+  staff: StaffMember[] = loadFromStorage(STORAGE_KEYS.STAFF, seed.staff);
   auditLogs: AuditLog[] = loadFromStorage(STORAGE_KEYS.AUDIT, []);
 
   listeners: Array<() => void> = [];
@@ -388,12 +77,7 @@ class LoyaltyStore {
 
   // Reset to initial demo state
   resetToSeed() {
-    this.businesses = [...INITIAL_BUSINESSES];
-    this.programmes = [...INITIAL_PROGRAMMES];
-    this.customers = [...INITIAL_CUSTOMERS];
-    this.memberships = [...INITIAL_MEMBERSHIPS];
-    this.transactions = [...INITIAL_TRANSACTIONS];
-    this.staff = [...INITIAL_STAFF];
+    Object.assign(this, buildSeed());
     this.auditLogs = [];
     this.persist();
   }
@@ -418,6 +102,12 @@ class LoyaltyStore {
 
   getMembershipsForCustomer(customerId: string) {
     return this.memberships.filter(m => m.customerId === customerId);
+  }
+
+  // A business sees only people who hold one of its cards
+  getCustomersForBusiness(businessId: string) {
+    const ids = new Set(this.getMembershipsForBusiness(businessId).map(m => m.customerId));
+    return this.customers.filter(c => ids.has(c.id));
   }
 
   getMembershipsForBusiness(businessId: string) {
@@ -474,7 +164,8 @@ class LoyaltyStore {
     const oldStamps = membership.currentStamps;
     const newStamps = oldStamps + count;
     const required = programme.stampsRequired;
-    const rewardsToAdd = Math.floor(newStamps / required);
+    // Count only cards completed by this award, not ones already full.
+    const rewardsToAdd = Math.floor(newStamps / required) - Math.floor(oldStamps / required);
     const rewardUnlocked = newStamps >= required && !membership.activeRewardAvailable;
 
     // Mutate membership atomically
@@ -526,8 +217,8 @@ class LoyaltyStore {
 
     this.persist();
 
-    // Trigger Apple Wallet push notification in the background
-    this.triggerWalletPushUpdate(customer.cardToken);
+    // Refresh any saved Apple Wallet pass in the background
+    requestWalletPassUpdate(customer.cardToken);
 
     return {
       success: true,
@@ -606,9 +297,9 @@ class LoyaltyStore {
 
     this.persist();
 
-    // Trigger Apple Wallet push notification
+    // Refresh any saved Apple Wallet pass
     if (cardToken) {
-      this.triggerWalletPushUpdate(cardToken);
+      requestWalletPassUpdate(cardToken);
     }
 
     return {
@@ -616,17 +307,6 @@ class LoyaltyStore {
       rewardTitle: programme.rewardDescription,
       remainingStamps,
     };
-  }
-
-  // Trigger Apple Wallet push notification via server endpoint
-  async triggerWalletPushUpdate(cardToken: string) {
-    try {
-      await fetch(`/api/wallet/notify-update/${encodeURIComponent(cardToken)}`, {
-        method: 'POST',
-      });
-    } catch (e) {
-      // Non-blocking in frontend
-    }
   }
 
   // Customer Enrollment
@@ -637,8 +317,10 @@ class LoyaltyStore {
     phone?: string,
     email?: string
   ): Customer {
-    const randomHex = () => Math.random().toString(36).substring(2, 6).toUpperCase();
-    const cardToken = `LPL-${randomHex()}-${randomHex()}`;
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    // 32 characters, with 0/O and 1/I left out so staff can read a code aloud.
+    const code = Array.from(bytes, b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+    const cardToken = `LPL-${code.slice(0, 4)}-${code.slice(4)}`;
     const now = new Date().toISOString();
 
     const customer: Customer = {

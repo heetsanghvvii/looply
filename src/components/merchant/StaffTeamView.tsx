@@ -19,9 +19,9 @@ export const StaffTeamView: React.FC<StaffTeamViewProps> = ({
     <div className="space-y-6">
       
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-[#141518]">Team &amp; Staff Access</h1>
+        <h1 className="text-xl font-bold tracking-tight text-[#141518]">Team</h1>
         <p className="text-xs text-[#6B7280]">
-          Cashier PINs, role-based authorization and staff activity attribution for {business.name}
+          Who can use the terminal at {business.name}. Every stamp records who gave it.
         </p>
       </div>
 
@@ -54,22 +54,22 @@ export const StaffTeamView: React.FC<StaffTeamViewProps> = ({
               </div>
 
               <div className="p-3 rounded-xl bg-[#FBFBFA] border border-[#E8E8E4] flex items-center justify-between text-xs font-mono">
-                <span className="text-[#6B7280]">Terminal PIN:</span>
-                <span className="font-bold text-[#141518]">•••• ({member.pinCode})</span>
+                <span className="text-[#6B7280]">Terminal PIN</span>
+                <span className="font-bold text-[#141518]">••••</span>
               </div>
 
               <div className="pt-2 flex items-center justify-between">
                 {isCurrent ? (
                   <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Active Terminal User
+                    On the terminal now
                   </span>
                 ) : (
                   <button
                     onClick={() => onSwitchStaff(member)}
                     className="text-xs font-semibold text-[#141518] hover:underline"
                   >
-                    Switch to this Cashier &rarr;
+                    Switch to {member.name.split(' ')[0]}
                   </button>
                 )}
               </div>
@@ -82,22 +82,23 @@ export const StaffTeamView: React.FC<StaffTeamViewProps> = ({
       <div className="p-5 rounded-2xl bg-white border border-[#E8E8E4] space-y-3 text-xs">
         <h3 className="font-semibold text-[#141518] flex items-center gap-1.5">
           <Shield className="w-4 h-4 text-[#141518]" />
-          Role-Based Access Control (RBAC) Matrix
+          Planned roles
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[#4B5563]">
           <div className="p-3 rounded-xl bg-[#F6F6F4] space-y-1">
             <strong className="text-[#141518] block">Owner:</strong>
-            Full access to edit business profile, create/pause loyalty programmes, view analytics, and manage staff PINs.
+            Edit the business, set up programmes, see reports and manage staff.
           </div>
           <div className="p-3 rounded-xl bg-[#F6F6F4] space-y-1">
             <strong className="text-[#141518] block">Manager:</strong>
-            Can award stamps, redeem rewards, view customer ledgers, and adjust disputed transactions.
+            Give stamps, redeem rewards, see customers and fix mistakes.
           </div>
           <div className="p-3 rounded-xl bg-[#F6F6F4] space-y-1">
             <strong className="text-[#141518] block">Staff / Cashier:</strong>
-            Fast POS terminal access to award stamps and verify eligible rewards at checkout.
+            Give stamps and redeem rewards at the counter.
           </div>
         </div>
+        <p className="text-[#6B7280]">This demo does not check PINs or limit what each role can do.</p>
       </div>
 
     </div>

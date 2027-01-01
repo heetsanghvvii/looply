@@ -21,7 +21,6 @@ interface StampStaffTerminalProps {
   business: Business;
   programmes: LoyaltyProgramme[];
   customers: Customer[];
-  staffMembers: StaffMember[];
   currentStaff: StaffMember;
   onCustomerUpdated?: () => void;
 }
@@ -30,7 +29,6 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
   business,
   programmes,
   customers,
-  staffMembers,
   currentStaff,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,7 +46,10 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
   } | null>(null);
 
   // Quick lookup customers matching search query
-  const filteredCustomers = searchQuery.trim()
+  // Staff can search their own customers by name. A card from another Looply
+  // business only shows up when its full code is entered.
+  const exactMatch = store.getCustomerByToken(searchQuery);
+  const filteredCustomers = exactMatch ? [exactMatch] : searchQuery.trim()
     ? customers.filter(
         c =>
           c.cardToken.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -86,10 +87,10 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
       if (res.success) {
         setFeedback({
           type: 'success',
-          message: `+${stampCount} stamp(s) awarded successfully to ${selectedCustomer.displayName}!`,
+          message: `${stampCount} ${stampCount === 1 ? 'stamp' : 'stamps'} added for ${selectedCustomer.displayName}`,
           details: res.rewardUnlocked 
-            ? `🎉 Customer has unlocked their reward: ${activeProgramme.rewardDescription}!` 
-            : `Current balance: ${res.newStamps} / ${activeProgramme.stampsRequired} stamps. Apple Wallet push triggered.`,
+            ? `Card full. Reward ready: ${activeProgramme.rewardDescription}.` 
+            : `Now at ${res.newStamps} of ${activeProgramme.stampsRequired} stamps.`,
         });
         setOrderNotes('');
       } else {
@@ -125,8 +126,8 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
       if (res.success) {
         setFeedback({
           type: 'success',
-          message: `Reward Verified & Redeemed: ${res.rewardTitle}!`,
-          details: `Deducted ${activeProgramme.stampsRequired} stamps. Remaining customer balance: ${res.remainingStamps} stamps. Apple Wallet pass updated.`,
+          message: `Reward claimed: ${res.rewardTitle}`,
+          details: `${activeProgramme.stampsRequired} stamps used. ${res.remainingStamps} left on the card.`,
         });
       } else {
         setFeedback({
@@ -147,6 +148,11 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
   // Select customer helper
   const handleSelectCustomer = (customer: Customer) => {
     setSelectedCustomer(customer);
+    const held = programmes.filter(p => store.getCustomerMembership(customer.id, p.id));
+    if (!held.some(p => p.id === selectedProgrammeId)) {
+      setSelectedProgrammeId((held[0] || programmes[0])?.id || '');
+    }
+    setStampCount(1);
     setSearchQuery('');
     setFeedback(null);
   };
@@ -157,13 +163,13 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
       {/* Terminal Title & Active Cashier Badge */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-bold text-[#141518]">Staff Counter Terminal</h2>
+          <h2 className="text-lg font-bold text-[#141518]">Counter terminal</h2>
           <p className="text-xs text-[#6B7280]">
-            Scan customer QR or enter card token for rapid checkout stamp awarding
+            Find the customer, then add a stamp or redeem a reward
           </p>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E8E8E4] text-xs">
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E8E8E4] text-xs">
           <User className="w-3.5 h-3.5 text-[#141518]" />
           <span className="text-[#6B7280]">Staff:</span>
           <span className="font-semibold text-[#141518]">{currentStaff.name}</span>
@@ -176,9 +182,9 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
       {/* Customer Identification Search Bar */}
       <div className="p-4 rounded-2xl bg-white border border-[#E8E8E4] shadow-sm space-y-3">
         <label className="text-xs font-semibold text-[#141518] flex items-center justify-between">
-          <span>Identify Customer</span>
+          <span>Find customer</span>
           <span className="text-[11px] text-[#6B7280] font-normal">
-            Enter 6-char token (e.g. 79FA) or member name
+            Card code or name
           </span>
         </label>
 
@@ -186,16 +192,17 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
           <Search className="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            aria-label="Card code or customer name"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Type customer token (e.g. LPL-79FA-9B31) or name..."
+            placeholder="LPL-79FA-9B31 or Aarav"
             className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F6F6F4] border border-transparent focus:border-[#141518] focus:bg-white text-xs outline-none transition-all font-mono"
           />
         </div>
 
         {/* Quick select chip list of demo customers */}
         <div className="flex items-center gap-1.5 flex-wrap pt-1">
-          <span className="text-[11px] text-[#6B7280]">Recent Guests:</span>
+          <span className="text-[11px] text-[#6B7280]">Sample customers:</span>
           {customers.slice(0, 4).map((c) => (
             <button
               key={c.id}
@@ -210,6 +217,10 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
             </button>
           ))}
         </div>
+
+        {searchQuery.trim() && filteredCustomers.length === 0 && (
+          <p className="text-xs text-[#6B7280]">No customer found. Check the code, or ask them to scan the counter QR to join.</p>
+        )}
 
         {/* Search Results Dropdown */}
         {filteredCustomers.length > 0 && (
@@ -253,13 +264,13 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
               onClick={() => setSelectedCustomer(null)}
               className="text-xs text-[#6B7280] hover:text-[#141518] underline"
             >
-              Change Customer
+              Change
             </button>
           </div>
 
           {/* Programme Selection */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-[#141518]">Active Programme</label>
+            <label className="text-xs font-semibold text-[#141518]">Programme</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {programmes.map((p) => (
                 <button
@@ -282,7 +293,7 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
           {/* Customer Status & Balance Indicator */}
           <div className="p-4 rounded-xl bg-[#141518] text-white space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-neutral-400 font-medium">Customer Stamp Balance</span>
+              <span className="text-neutral-400 font-medium">Stamps on card</span>
               <span className="font-mono text-sm font-bold text-[#D4FF00] tabular-nums">
                 {currentStamps} / {stampsRequired} stamps
               </span>
@@ -311,10 +322,7 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
               <div className="p-2.5 rounded-lg bg-[#D4FF00] text-black text-xs font-semibold flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4" />
-                  Eligible for: {activeProgramme.rewardDescription}
-                </span>
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-black text-[#D4FF00]">
-                  Ready
+                  Reward ready: {activeProgramme.rewardDescription}
                 </span>
               </div>
             )}
@@ -323,7 +331,7 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
           {/* Action 1: Award Stamp */}
           <div className="space-y-3 border-t border-[#E8E8E4] pt-4">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-[#141518]">Stamps to Award</label>
+              <label className="text-xs font-semibold text-[#141518]">Stamps to add</label>
               <div className="flex items-center gap-1">
                 {[1, 2, 3].map((num) => (
                   <button
@@ -345,7 +353,7 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
               type="text"
               value={orderNotes}
               onChange={(e) => setOrderNotes(e.target.value)}
-              placeholder="Optional checkout note (e.g. Sourdough loaf + 2 Cortados)"
+              placeholder="Note, optional (e.g. 2 cortados)"
               className="w-full px-3.5 py-2 rounded-xl bg-[#F6F6F4] border border-transparent focus:border-[#141518] text-xs outline-none"
             />
 
@@ -355,7 +363,7 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
               className="w-full h-11 rounded-xl bg-[#141518] text-white hover:bg-black font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer"
             >
               <Plus className="w-4 h-4 text-[#D4FF00]" />
-              Award +{stampCount} Stamp(s) to Customer
+              Add {stampCount} {stampCount === 1 ? 'stamp' : 'stamps'}
             </button>
           </div>
 
@@ -365,7 +373,7 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
               <div className="flex items-start gap-2 text-xs text-amber-900">
                 <Gift className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold">Redeem Customer Reward:</div>
+                  <div className="font-semibold">Reward ready to claim</div>
                   <div className="opacity-90">{activeProgramme.rewardDescription}</div>
                 </div>
               </div>
@@ -376,7 +384,7 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
                 className="w-full h-10 rounded-xl bg-amber-700 text-white hover:bg-amber-800 font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
               >
                 <Award className="w-4 h-4 text-[#D4FF00]" />
-                Confirm Reward Redemption (Deducts {stampsRequired} Stamps)
+                Redeem reward (uses {stampsRequired} stamps)
               </button>
             </div>
           )}
@@ -409,9 +417,9 @@ export const StampStaffTerminal: React.FC<StampStaffTerminalProps> = ({
             <QrCode className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-sm font-semibold text-[#141518]">Ready for Next Customer</h3>
+            <h3 className="text-sm font-semibold text-[#141518]">Ready for the next customer</h3>
             <p className="text-xs text-[#6B7280] max-w-sm mx-auto">
-              Select a customer above or ask the guest to present their Looply QR code / Apple Wallet pass.
+              Type the code shown on the customer's card, or pick a sample customer above.
             </p>
           </div>
         </div>

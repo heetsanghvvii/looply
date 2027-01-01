@@ -76,9 +76,9 @@ export const ProgrammesView: React.FC<ProgrammesViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-[#141518]">Loyalty Programmes</h1>
+          <h1 className="text-xl font-bold tracking-tight text-[#141518]">Programmes</h1>
           <p className="text-xs text-[#6B7280]">
-            Configure stamp cards, rules and reward milestones for {business.name}
+            Stamp cards and rewards for {business.name}
           </p>
         </div>
 
@@ -87,7 +87,7 @@ export const ProgrammesView: React.FC<ProgrammesViewProps> = ({
           className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#141518] text-white hover:bg-black flex items-center gap-1.5 transition-colors shadow-sm shrink-0"
         >
           <Plus className="w-3.5 h-3.5 text-[#D4FF00]" />
-          Create New Programme
+          New programme
         </button>
       </div>
 
@@ -132,11 +132,11 @@ export const ProgrammesView: React.FC<ProgrammesViewProps> = ({
                 {/* Milestones Card */}
                 <div className="p-3.5 rounded-xl bg-[#FBFBFA] border border-[#E8E8E4] space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#6B7280]">Stamps Required:</span>
+                    <span className="text-[#6B7280]">Stamps needed</span>
                     <span className="font-mono font-bold text-[#141518]">{p.stampsRequired} stamps</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#6B7280]">Reward Unlock:</span>
+                    <span className="text-[#6B7280]">Reward</span>
                     <span className="font-semibold text-[#141518] truncate max-w-[200px]">
                       {p.rewardDescription}
                     </span>
@@ -146,7 +146,7 @@ export const ProgrammesView: React.FC<ProgrammesViewProps> = ({
 
               <div className="pt-3 border-t border-[#E8E8E4] flex items-center justify-between text-[11px] text-[#6B7280]">
                 <span>Type: {p.rewardType.replace('_', ' ')}</span>
-                <span className="font-mono">Created {new Date(p.createdAt).toLocaleDateString()}</span>
+                <span className="font-mono">Created {new Date(p.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               </div>
             </div>
           );
@@ -177,7 +177,7 @@ export const ProgrammesView: React.FC<ProgrammesViewProps> = ({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Specialty Coffee Stamp Card"
+                  placeholder="e.g. Coffee Stamp Card"
                   className="w-full px-3.5 py-2 rounded-xl bg-[#F6F6F4] border border-transparent focus:border-[#141518] outline-none"
                 />
               </div>
@@ -188,7 +188,7 @@ export const ProgrammesView: React.FC<ProgrammesViewProps> = ({
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Buy 5 artisanal brews, get your 6th drink free."
+                  placeholder="e.g. One stamp per coffee. Collect 6 for a free one."
                   className="w-full px-3.5 py-2 rounded-xl bg-[#F6F6F4] border border-transparent focus:border-[#141518] outline-none"
                 />
               </div>
@@ -217,7 +217,7 @@ export const ProgrammesView: React.FC<ProgrammesViewProps> = ({
                     <option value="coffee">Coffee Cup</option>
                     <option value="scissors">Hair &amp; Barber</option>
                     <option value="cake">Pastry &amp; Bakery</option>
-                    <option value="dumbbell">Fitness &amp; Gym</option>
+                    <option value="dumbbell">Fitness</option>
                     <option value="gift">Gift / Retail</option>
                   </select>
                 </div>
@@ -230,7 +230,7 @@ export const ProgrammesView: React.FC<ProgrammesViewProps> = ({
                   required
                   value={rewardDescription}
                   onChange={(e) => setRewardDescription(e.target.value)}
-                  placeholder="e.g. Free Pour-Over Coffee or Croissant"
+                  placeholder="e.g. Free coffee"
                   className="w-full px-3.5 py-2 rounded-xl bg-[#F6F6F4] border border-transparent focus:border-[#141518] outline-none"
                 />
               </div>

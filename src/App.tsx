@@ -12,29 +12,48 @@ import { CustomerLoyaltyCard } from './components/customer/CustomerLoyaltyCard.t
 import { CustomerEnrollView } from './components/customer/CustomerEnrollView.tsx';
 import { PlatformAdminView } from './components/admin/PlatformAdminView.tsx';
 import { AppleWalletDiagnosticsModal } from './components/wallet/AppleWalletDiagnosticsModal.tsx';
-import { SetupGuideModal } from './components/docs/SetupGuideModal.tsx';
+import { AboutDemoModal } from './components/docs/AboutDemoModal.tsx';
 import { store } from './lib/store.ts';
-import { getStoredSupabaseConfig } from './lib/supabase.ts';
-import { Business, StaffMember, Customer } from './types/index.ts';
-import { ChevronDown, Sparkles, Building2 } from 'lucide-react';
+import { cardLink, homeLink, joinLink } from './lib/links.ts';
+import { CustomerMembership } from './types/index.ts';
+import { ChevronDown } from 'lucide-react';
+
+const MERCHANT_TABS = [
+  ['overview', 'Overview'],
+  ['terminal', 'Terminal'],
+  ['programmes', 'Programmes'],
+  ['customers', 'Customers'],
+  ['standee', 'Counter QR'],
+  ['staff', 'Team'],
+  ['settings', 'Settings'],
+];
+
+// Card links open with ?card=CODE and the counter QR with ?join=BUSINESS_ID
+function readLink() {
+  const params = new URLSearchParams(window.location.search);
+  const card = params.get('card');
+  const join = params.get('join');
+  return { card, join: join && store.getBusiness(join) ? join : null };
+}
 
 export default function App() {
-  // Navigation & User Type state
-  const [userType, setUserType] = useState<'merchant' | 'customer' | 'admin'>('merchant');
+  const [link] = useState(readLink);
+
+  const [userType, setUserType] = useState<'merchant' | 'customer' | 'admin'>(
+    link.card || link.join ? 'customer' : 'merchant'
+  );
   const [merchantTab, setMerchantTab] = useState<string>('overview');
-  
-  // Selected tenant business
-  const [selectedBusinessId, setSelectedBusinessId] = useState<string>(store.businesses[0]?.id || 'biz-1');
-  
-  // Selected customer card for customer pass view
-  const [selectedCardToken, setSelectedCardToken] = useState<string>(store.customers[0]?.cardToken || 'LPL-79FA-9B31');
-  
-  // Active cashier staff
-  const [currentStaff, setCurrentStaff] = useState<StaffMember>(store.staff[0]);
+  const [customerTab, setCustomerTab] = useState<'customer_card' | 'customer_enroll'>(
+    link.join && !link.card ? 'customer_enroll' : 'customer_card'
+  );
+
+  const [selectedBusinessId, setSelectedBusinessId] = useState<string>(link.join || store.businesses[0].id);
+  const [selectedCardToken, setSelectedCardToken] = useState<string>(link.card || store.customers[0].cardToken);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>('');
 
   // Modals
   const [showWalletModal, setShowWalletModal] = useState(false);
-  const [showDocsModal, setShowDocsModal] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   // Sync state with store updates
   const [, setTick] = useState(0);
@@ -42,53 +61,46 @@ export default function App() {
     return store.subscribe(() => setTick(t => t + 1));
   }, []);
 
-  // Parse URL query params if opened as a customer card link or standee join link
+  // Keep the address bar in step, so refresh, bookmark and "Add to Home Screen"
+  // all come back to the same card.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const cardParam = params.get('card');
-      const joinParam = params.get('join');
-
-      if (cardParam) {
-        setSelectedCardToken(cardParam);
-        setUserType('customer');
-      } else if (joinParam) {
-        setSelectedBusinessId(joinParam);
-        setUserType('customer');
-        setMerchantTab('customer_enroll');
-      }
-    }
-  }, []);
+    const url =
+      userType !== 'customer' ? homeLink()
+      : customerTab === 'customer_enroll' ? joinLink(selectedBusinessId)
+      : cardLink(selectedCardToken);
+    window.history.replaceState(null, '', url);
+  }, [userType, customerTab, selectedBusinessId, selectedCardToken]);
 
   const business = store.getBusiness(selectedBusinessId) || store.businesses[0];
   const programmes = store.programmes.filter(p => p.businessId === business.id);
-  const customers = store.customers;
+  const activeProgramme = programmes.find(p => p.status === 'active') || programmes[0];
+  const customers = store.getCustomersForBusiness(business.id);
   const memberships = store.getMembershipsForBusiness(business.id);
   const transactions = store.getTransactionsForBusiness(business.id);
   const businessStaff = store.staff.filter(s => s.businessId === business.id);
+  const currentStaff = businessStaff.find(s => s.id === selectedStaffId) || businessStaff[0];
 
-  // Customer pass data
-  const currentCustomer = store.getCustomerByToken(selectedCardToken) || store.customers[0];
-  const activeProgramme = programmes[0] || store.programmes[0];
-  const currentMembership = store.getCustomerMembership(currentCustomer.id, activeProgramme.id) || {
-    id: 'mem-fallback',
-    businessId: business.id,
-    programmeId: activeProgramme.id,
-    customerId: currentCustomer.id,
-    currentStamps: 4,
-    totalLifetimeStamps: 14,
-    rewardsEarned: 2,
-    rewardsRedeemed: 2,
-    activeRewardAvailable: false,
-    enrolledAt: new Date().toISOString(),
-  };
-  const customerTransactions = store.getTransactionsForCustomer(currentCustomer.id);
-
-  const supabaseConfig = getStoredSupabaseConfig();
+  // The card on show: this customer's card at the selected business if they have
+  // one, otherwise their most recent card anywhere.
+  const cardCustomer = store.getCustomerByToken(selectedCardToken);
+  const byLatest = (a: CustomerMembership, b: CustomerMembership) =>
+    (b.lastStampAt || b.enrolledAt).localeCompare(a.lastStampAt || a.enrolledAt);
+  const held = cardCustomer ? store.getMembershipsForCustomer(cardCustomer.id).sort(byLatest) : [];
+  const cardMembership = held.find(m => m.businessId === business.id) || held[0];
+  const cardProgramme = cardMembership && store.getProgramme(cardMembership.programmeId);
+  const cardBusiness = cardMembership && store.getBusiness(cardMembership.businessId);
 
   const handleSelectCustomerFromAdmin = (token: string) => {
     setSelectedCardToken(token);
+    setCustomerTab('customer_card');
     setUserType('customer');
+  };
+
+  const handleReset = () => {
+    store.resetToSeed();
+    setSelectedBusinessId(store.businesses[0].id);
+    setSelectedCardToken(store.customers[0].cardToken);
+    setCustomerTab('customer_card');
   };
 
   return (
@@ -96,24 +108,23 @@ export default function App() {
       
       {/* Sandbox / Demo Status Banner */}
       <DemoBanner
-        onOpenWalletDiagnostics={() => setShowWalletModal(true)}
-        onOpenDocs={() => setShowDocsModal(true)}
-        isSupabaseLive={supabaseConfig.isConfigured}
+        onOpenAbout={() => setShowAbout(true)}
+        onReset={handleReset}
       />
 
       {/* Top Bar Navigation */}
       <Navbar
-        activeView={userType === 'customer' ? 'customer_card' : merchantTab}
+        activeView={userType === 'customer' ? customerTab : merchantTab}
         onNavigate={(tab) => {
-          if (tab.startsWith('customer_')) {
-            setUserType('customer');
+          if (tab === 'customer_card' || tab === 'customer_enroll') {
+            setCustomerTab(tab);
           } else {
+            setUserType('merchant');
             setMerchantTab(tab);
           }
         }}
         userType={userType}
         onChangeUserType={(type) => setUserType(type)}
-        businessName={business.name}
       />
 
       {/* Main Viewport */}
@@ -126,18 +137,18 @@ export default function App() {
           <div className="space-y-6">
             
             {/* Merchant Sub-Header: Business Switcher & District Tag */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E8E8E4]">
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-[#6B7280] font-medium">Active Store Outlet:</span>
-                <div className="relative">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E8E8E4] print:hidden">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="text-xs text-[#6B7280] font-medium shrink-0">Outlet:</span>
+                <div className="relative min-w-0">
                   <select
                     value={selectedBusinessId}
                     onChange={(e) => setSelectedBusinessId(e.target.value)}
-                    className="appearance-none pl-3 pr-8 py-1.5 rounded-xl bg-white border border-[#E8E8E4] text-xs font-semibold text-[#141518] shadow-sm cursor-pointer outline-none focus:border-[#141518]"
+                    className="appearance-none w-full truncate pl-3 pr-8 py-1.5 rounded-xl bg-white border border-[#E8E8E4] text-xs font-semibold text-[#141518] shadow-sm cursor-pointer outline-none focus:border-[#141518]"
                   >
                     {store.businesses.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.name} ({b.area}, Mumbai)
+                        {b.name}, {b.area}
                       </option>
                     ))}
                   </select>
@@ -147,63 +158,26 @@ export default function App() {
 
               {/* Cashier Badge */}
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-[#6B7280]">Logged in Cashier:</span>
+                <span className="text-[#6B7280]">Signed in as:</span>
                 <span className="font-semibold text-[#141518] bg-white px-2.5 py-1 rounded-lg border border-[#E8E8E4]">
-                  {currentStaff.name} ({currentStaff.role})
+                  {currentStaff ? `${currentStaff.name} (${currentStaff.role})` : 'No staff yet'}
                 </span>
               </div>
             </div>
 
             {/* Merchant Navigation Sub-Bar (Mobile & Touch Accessible) */}
-            <div className="flex md:hidden items-center gap-1.5 overflow-x-auto pb-2 text-xs font-semibold">
-              <button
-                onClick={() => setMerchantTab('overview')}
-                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors ${
-                  merchantTab === 'overview' ? 'bg-[#141518] text-white' : 'bg-white text-[#6B7280] border border-[#E8E8E4]'
-                }`}
-              >
-                Overview
-              </button>
-              <button
-                onClick={() => setMerchantTab('terminal')}
-                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors ${
-                  merchantTab === 'terminal' ? 'bg-[#141518] text-white' : 'bg-white text-[#6B7280] border border-[#E8E8E4]'
-                }`}
-              >
-                Terminal
-              </button>
-              <button
-                onClick={() => setMerchantTab('programmes')}
-                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors ${
-                  merchantTab === 'programmes' ? 'bg-[#141518] text-white' : 'bg-white text-[#6B7280] border border-[#E8E8E4]'
-                }`}
-              >
-                Programmes
-              </button>
-              <button
-                onClick={() => setMerchantTab('customers')}
-                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors ${
-                  merchantTab === 'customers' ? 'bg-[#141518] text-white' : 'bg-white text-[#6B7280] border border-[#E8E8E4]'
-                }`}
-              >
-                Customers
-              </button>
-              <button
-                onClick={() => setMerchantTab('standee')}
-                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors ${
-                  merchantTab === 'standee' ? 'bg-[#141518] text-white' : 'bg-white text-[#6B7280] border border-[#E8E8E4]'
-                }`}
-              >
-                Standee
-              </button>
-              <button
-                onClick={() => setMerchantTab('settings')}
-                className={`px-3 py-1.5 rounded-xl whitespace-nowrap transition-colors ${
-                  merchantTab === 'settings' ? 'bg-[#141518] text-white' : 'bg-white text-[#6B7280] border border-[#E8E8E4]'
-                }`}
-              >
-                Settings
-              </button>
+            <div className="flex md:hidden print:hidden items-center gap-1.5 overflow-x-auto pb-2 text-xs font-semibold">
+              {MERCHANT_TABS.map(([tab, label]) => (
+                <button
+                  key={tab}
+                  onClick={() => setMerchantTab(tab)}
+                  className={`px-3 py-2 rounded-xl whitespace-nowrap transition-colors ${
+                    merchantTab === tab ? 'bg-[#141518] text-white' : 'bg-white text-[#6B7280] border border-[#E8E8E4]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             {/* Active Tab Screen */}
@@ -218,12 +192,12 @@ export default function App() {
               />
             )}
 
-            {merchantTab === 'terminal' && (
+            {merchantTab === 'terminal' && currentStaff && (
               <StampStaffTerminal
+                key={business.id}
                 business={business}
                 programmes={programmes}
                 customers={customers}
-                staffMembers={businessStaff}
                 currentStaff={currentStaff}
               />
             )}
@@ -246,24 +220,25 @@ export default function App() {
               />
             )}
 
-            {merchantTab === 'standee' && (
+            {merchantTab === 'standee' && activeProgramme && (
               <CounterStandeeView
                 business={business}
                 programme={activeProgramme}
               />
             )}
 
-            {merchantTab === 'staff' && (
+            {merchantTab === 'staff' && currentStaff && (
               <StaffTeamView
                 business={business}
                 staff={businessStaff}
                 currentStaff={currentStaff}
-                onSwitchStaff={(m) => setCurrentStaff(m)}
+                onSwitchStaff={(m) => setSelectedStaffId(m.id)}
               />
             )}
 
             {merchantTab === 'settings' && (
               <SettingsView
+                key={business.id}
                 business={business}
                 onOpenAppleWalletModal={() => setShowWalletModal(true)}
               />
@@ -278,41 +253,62 @@ export default function App() {
         {userType === 'customer' && (
           <div className="space-y-6">
             
-            {/* Customer Switcher Strip (For demo testing) */}
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-white border border-[#E8E8E4] text-xs">
-              <span className="text-[#6B7280]">Previewing as Customer:</span>
-              <div className="flex items-center gap-2">
-                <select
-                  value={selectedCardToken}
-                  onChange={(e) => setSelectedCardToken(e.target.value)}
-                  className="px-2.5 py-1 rounded-xl bg-[#F6F6F4] border border-[#E8E8E4] text-xs font-semibold outline-none cursor-pointer"
-                >
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.cardToken}>
-                      {c.displayName} ({c.cardToken})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* Demo controls: pick a sample customer, or try joining */}
+            <div className="max-w-md mx-auto flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-[#E8E8E4] text-xs">
+              {customerTab === 'customer_enroll' ? (
+                <>
+                  <span className="text-[#6B7280]">This is what the counter QR opens.</span>
+                  <button onClick={() => setCustomerTab('customer_card')} className="shrink-0 font-semibold underline">
+                    See a card
+                  </button>
+                </>
+              ) : (
+                <>
+                  <label className="flex items-center gap-2 min-w-0">
+                    <span className="text-[#6B7280] shrink-0">Viewing as</span>
+                    <select
+                      value={cardCustomer?.cardToken || ''}
+                      onChange={(e) => setSelectedCardToken(e.target.value)}
+                      className="min-w-0 px-2.5 py-1 rounded-xl bg-[#F6F6F4] border border-[#E8E8E4] text-xs font-semibold outline-none cursor-pointer"
+                    >
+                      {!cardCustomer && <option value="">Choose</option>}
+                      {store.customers.map((c) => (
+                        <option key={c.id} value={c.cardToken}>{c.displayName}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button onClick={() => setCustomerTab('customer_enroll')} className="shrink-0 font-semibold underline">
+                    Join as new
+                  </button>
+                </>
+              )}
             </div>
 
-            {merchantTab === 'customer_enroll' ? (
+            {customerTab === 'customer_enroll' && activeProgramme ? (
               <CustomerEnrollView
                 business={business}
                 programme={activeProgramme}
                 onEnrolled={(token) => {
                   setSelectedCardToken(token);
-                  setMerchantTab('customer_card');
+                  setCustomerTab('customer_card');
                 }}
               />
-            ) : (
+            ) : cardCustomer && cardMembership && cardProgramme && cardBusiness ? (
               <CustomerLoyaltyCard
-                business={business}
-                programme={activeProgramme}
-                customer={currentCustomer}
-                membership={currentMembership}
-                transactions={customerTransactions}
+                business={cardBusiness}
+                programme={cardProgramme}
+                customer={cardCustomer}
+                membership={cardMembership}
+                transactions={store.getTransactionsForCustomer(cardCustomer.id).filter(t => t.programmeId === cardProgramme.id)}
               />
+            ) : (
+              <div className="max-w-md mx-auto p-8 rounded-2xl bg-white border border-[#E8E8E4] text-center space-y-3">
+                <h1 className="text-base font-bold">This card is not on this device</h1>
+                <p className="text-xs text-[#6B7280] leading-relaxed">
+                  In this demo, a new card is saved only in the browser that made it. Pick a sample customer
+                  above, or join to make a new card here.
+                </p>
+              </div>
             )}
 
           </div>
@@ -334,26 +330,22 @@ export default function App() {
 
       </main>
 
-      {/* Global Apple Wallet PassKit Diagnostics Modal */}
       <AppleWalletDiagnosticsModal
         isOpen={showWalletModal}
         onClose={() => setShowWalletModal(false)}
-        cardToken={selectedCardToken}
+        cardToken={customers[0]?.cardToken || selectedCardToken}
       />
 
-      {/* Global Founder Setup & Manual Steps Guide Modal */}
-      <SetupGuideModal
-        isOpen={showDocsModal}
-        onClose={() => setShowDocsModal(false)}
-      />
+      <AboutDemoModal isOpen={showAbout} onClose={() => setShowAbout(false)} />
 
       {/* Footer */}
-      <footer className="mt-auto py-6 border-t border-[#E8E8E4] text-center text-xs text-[#6B7280] space-y-1 bg-[#FFFFFF]">
+      <footer className="mt-auto py-6 px-4 print:hidden border-t border-[#E8E8E4] text-center text-xs text-[#6B7280] space-y-1 bg-[#FFFFFF]">
         <div>
-          LOOPLY · Digital Loyalty Platform for Mumbai Businesses · Currency: INR (₹)
+          Looply, a product prototype by{' '}
+          <a href="https://github.com/heetsanghvvii" target="_blank" rel="noreferrer" className="underline text-[#141518]">Heet Sanghvi</a>
         </div>
-        <div className="text-[11px] text-[#9CA3AF]">
-          Subko Coffee, Bandra · Truefitt &amp; Hill, Colaba · Bombay Sweet Shop, Byculla · Reset Fitness, Bandra
+        <div className="text-[11px]">
+          Neem &amp; Nimbus Cafe, Comb &amp; Comet Salon, Moonpav Bakery and their customers are made up.
         </div>
       </footer>
 

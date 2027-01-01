@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { Printer, Download, Sparkles, Smartphone, Check, Coffee } from 'lucide-react';
+import { joinLink } from '../../lib/links.ts';
 import { Business, LoyaltyProgramme } from '../../types/index.ts';
 
 interface CounterStandeeViewProps {
@@ -14,9 +15,7 @@ export const CounterStandeeView: React.FC<CounterStandeeViewProps> = ({
 }) => {
   const [standeeQrUrl, setStandeeQrUrl] = useState('');
 
-  const joinUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/?join=${business.id}`
-    : `https://looply.in/?join=${business.id}`;
+  const joinUrl = joinLink(business.id);
 
   useEffect(() => {
     QRCode.toDataURL(joinUrl, {
@@ -38,20 +37,20 @@ export const CounterStandeeView: React.FC<CounterStandeeViewProps> = ({
     <div className="max-w-2xl mx-auto space-y-6">
       
       {/* Action Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-[#141518]">Counter Display Standee</h1>
+          <h1 className="text-xl font-bold tracking-tight text-[#141518]">Counter QR poster</h1>
           <p className="text-xs text-[#6B7280]">
-            Print or display this poster on your counter or table tents for instant customer enrollment
+            Print this for the counter. Customers scan it to get their card.
           </p>
         </div>
 
         <button
           onClick={handlePrint}
-          className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#141518] text-white hover:bg-black flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+          className="shrink-0 px-4 py-2 text-xs font-semibold rounded-xl bg-[#141518] text-white hover:bg-black flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
         >
           <Printer className="w-3.5 h-3.5 text-[#D4FF00]" />
-          Print Counter Poster
+          Print poster
         </button>
       </div>
 
@@ -67,7 +66,7 @@ export const CounterStandeeView: React.FC<CounterStandeeViewProps> = ({
         <div className="space-y-2 relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-900 border border-neutral-800 text-[11px] font-mono uppercase tracking-wider text-[#D4FF00]">
             <Sparkles className="w-3.5 h-3.5" />
-            Official Loyalty Club
+            Stamp card
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
             {business.name}
@@ -80,13 +79,13 @@ export const CounterStandeeView: React.FC<CounterStandeeViewProps> = ({
         {/* The Reward Proposition */}
         <div className="p-5 rounded-2xl bg-neutral-900/90 border border-neutral-800 space-y-1 relative z-10 max-w-md mx-auto">
           <div className="text-xs font-mono uppercase tracking-wider text-[#D4FF00]">
-            Collect {programme.stampsRequired} Stamps
+            Collect {programme.stampsRequired} stamps
           </div>
           <div className="text-base sm:text-lg font-bold text-white">
             {programme.rewardDescription}
           </div>
           <p className="text-xs text-neutral-400">
-            1 stamp awarded per visit at checkout.
+            Ask for your stamp when you pay.
           </p>
         </div>
 
@@ -110,25 +109,25 @@ export const CounterStandeeView: React.FC<CounterStandeeViewProps> = ({
             </div>
             <div className="text-xs text-neutral-400 flex items-center justify-center gap-1.5">
               <Smartphone className="w-3.5 h-3.5 text-[#D4FF00]" />
-              No app download required · Instant digital pass
+              No app to install
             </div>
           </div>
         </div>
 
-        {/* Apple Wallet & Web Pass Badges */}
         <div className="relative z-10 pt-4 border-t border-neutral-800/80 flex items-center justify-center gap-4 text-[11px] text-neutral-400">
           <span className="flex items-center gap-1">
             <Check className="w-3.5 h-3.5 text-[#D4FF00]" />
             Works on iPhone &amp; Android
           </span>
-          <span>·</span>
-          <span className="flex items-center gap-1">
-            <Check className="w-3.5 h-3.5 text-[#D4FF00]" />
-            Save to Apple Wallet
-          </span>
         </div>
 
       </div>
+
+      <p className="text-xs text-[#6B7280] text-center leading-relaxed print:hidden">
+        Scanning this opens the join page at{' '}
+        <a href={joinUrl} className="underline break-all text-[#141518]">{joinUrl}</a>.
+        In this demo, a card made on your phone stays on your phone.
+      </p>
 
     </div>
   );

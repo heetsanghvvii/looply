@@ -125,10 +125,3 @@ export interface AuditLog {
   ipAddress?: string;
   timestamp: string;
 }
-
-export interface SupabaseConfig {
-  url: string;
-  anonKey: string;
-  isConnected: boolean;
-  lastTestedAt?: string;
-}

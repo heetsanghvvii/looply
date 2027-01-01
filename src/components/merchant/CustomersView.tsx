@@ -13,7 +13,6 @@ import {
   Check
 } from 'lucide-react';
 import { Customer, CustomerMembership, LoyaltyTransaction, Business, LoyaltyProgramme } from '../../types/index.ts';
-import { store } from '../../lib/store.ts';
 
 interface CustomersViewProps {
   business: Business;
@@ -43,11 +42,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
   );
 
   const customerMemberships = selectedCustomer 
-    ? store.getMembershipsForCustomer(selectedCustomer.id) 
+    ? memberships.filter(m => m.customerId === selectedCustomer.id) 
     : [];
 
   const customerTransactions = selectedCustomer
-    ? store.getTransactionsForCustomer(selectedCustomer.id)
+    ? transactions.filter(t => t.customerId === selectedCustomer.id)
     : [];
 
   const handleCopy = (token: string) => {
@@ -62,9 +61,9 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
       {/* Header & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-[#141518]">Customer Directory</h1>
+          <h1 className="text-xl font-bold tracking-tight text-[#141518]">Customers</h1>
           <p className="text-xs text-[#6B7280]">
-            Enrolled digital loyalty patrons, stamp balances and chronological transaction ledger
+            Everyone with a card here, and where they are on it
           </p>
         </div>
 
@@ -74,7 +73,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or card token..."
+            placeholder="Search by name or card code"
             className="w-full pl-10 pr-4 py-2 rounded-xl bg-white border border-[#E8E8E4] text-xs outline-none focus:border-[#141518]"
           />
         </div>
@@ -83,16 +82,16 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
       {/* High-Density Customer Data Table */}
       <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full whitespace-nowrap text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[#E8E8E4] bg-[#FBFBFA] text-[#6B7280] font-medium text-[11px]">
-                <th className="py-3 px-4">Member Name</th>
-                <th className="py-3 px-4">Card Token</th>
-                <th className="py-3 px-4">Phone (Voluntary)</th>
-                <th className="py-3 px-4">Active Programme</th>
-                <th className="py-3 px-4 text-center">Current Stamps</th>
-                <th className="py-3 px-4 text-center">Rewards Redeemed</th>
-                <th className="py-3 px-4">Last Visit</th>
+                <th className="py-3 px-4">Name</th>
+                <th className="py-3 px-4">Card code</th>
+                <th className="py-3 px-4">Phone</th>
+                <th className="py-3 px-4">Programme</th>
+                <th className="py-3 px-4 text-center">Stamps</th>
+                <th className="py-3 px-4 text-center">Rewards claimed</th>
+                <th className="py-3 px-4">Last visit</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -191,7 +190,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-[#6B7280]">
-                  Phone: {selectedCustomer.phone || 'Voluntarily withheld'} · Enrolled {new Date(selectedCustomer.createdAt).toLocaleDateString()}
+                  Phone: {selectedCustomer.phone || 'not given'} · Enrolled {new Date(selectedCustomer.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                 </p>
               </div>
 
@@ -205,7 +204,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
             {/* Memberships Progress */}
             <div className="space-y-3">
-              <h3 className="text-xs font-semibold text-[#141518]">Active Programme Balances</h3>
+              <h3 className="text-xs font-semibold text-[#141518]">Cards</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {customerMemberships.map((mem) => {
                   const prog = programmes.find(p => p.id === mem.programmeId);
@@ -228,10 +227,10 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
             {/* Chronological Append-Only Ledger for this Customer */}
             <div className="space-y-3">
-              <h3 className="text-xs font-semibold text-[#141518]">Chronological Transaction Ledger (Append-Only)</h3>
+              <h3 className="text-xs font-semibold text-[#141518]">Activity</h3>
               {customerTransactions.length === 0 ? (
                 <div className="py-4 text-center text-xs text-[#9CA3AF]">
-                  No historical transactions recorded.
+                  No activity yet.
                 </div>
               ) : (
                 <div className="border border-[#E8E8E4] rounded-xl overflow-hidden divide-y divide-[#E8E8E4] text-xs">
@@ -240,7 +239,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-[#141518]">
-                            {tx.type === 'reward_redeemed' ? 'Reward Redeemed' : `+${tx.stampChange} Stamp(s)`}
+                            {tx.type === 'reward_redeemed' ? 'Reward claimed' : `+${tx.stampChange} stamp${tx.stampChange === 1 ? '' : 's'}`}
                           </span>
                           <span className="text-[10px] text-[#9CA3AF]">by {tx.staffName}</span>
                         </div>
@@ -269,7 +268,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                 className="px-4 py-2 rounded-xl bg-[#141518] text-white text-xs font-semibold hover:bg-black transition-colors flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-[#D4FF00]" />
-                Open Customer Web Pass
+                Open customer card
               </button>
             </div>
 

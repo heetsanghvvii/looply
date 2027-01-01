@@ -12,6 +12,8 @@ import {
   Copy,
   Check
 } from 'lucide-react';
+import { fetchWalletJson, fetchWalletStatus } from '../../lib/wallet.ts';
+import { copyText, REPO_URL } from '../../lib/links.ts';
 
 interface AppleWalletDiagnosticsModalProps {
   isOpen: boolean;
@@ -34,19 +36,10 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
   const fetchStatus = async () => {
     setLoading(true);
     setDownloadError(null);
-    try {
-      const res = await fetch('/api/wallet/config-status');
-      const data = await res.json();
-      setStatus(data);
-
-      const jsonRes = await fetch(`/api/wallet/passes/${cardToken}/preview-json`);
-      const jsonData = await jsonRes.json();
-      setPassJson(jsonData);
-    } catch (e: any) {
-      console.error('Failed to load wallet status:', e);
-    } finally {
-      setLoading(false);
-    }
+    const serverStatus = await fetchWalletStatus();
+    setStatus(serverStatus);
+    setPassJson(serverStatus ? await fetchWalletJson(`/passes/${cardToken}/preview-json`) : null);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -57,8 +50,8 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
 
   if (!isOpen) return null;
 
-  const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
+  const handleCopy = async (text: string, key: string) => {
+    if (!(await copyText(text))) return;
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 2000);
   };
@@ -98,9 +91,9 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
               </svg>
             </div>
             <div>
-              <h2 className="text-base font-semibold text-[#141518]">Apple Wallet Integration & Status</h2>
+              <h2 className="text-base font-semibold text-[#141518]">Apple Wallet</h2>
               <p className="text-xs text-[#6B7280]">
-                PassKit storeCard generator, cryptographic CMS signatures & Apple Web Service
+                An extra for iPhone users. The web card works without it.
               </p>
             </div>
           </div>
@@ -112,8 +105,8 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
           </button>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 px-6 pt-3 border-b border-[#E8E8E4] bg-[#FFFFFF]">
+        {/* Navigation Tabs: only useful when a wallet server is running */}
+        <div className={`${status ? 'flex' : 'hidden'} items-center gap-1 px-6 pt-3 border-b border-[#E8E8E4] bg-[#FFFFFF] overflow-x-auto whitespace-nowrap`}>
           <button
             onClick={() => setActiveTab('status')}
             className={`px-3 py-2 text-xs font-semibold rounded-t-lg transition-colors border-b-2 flex items-center gap-1.5 ${
@@ -123,7 +116,7 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
             }`}
           >
             <Key className="w-3.5 h-3.5" />
-            Live Credentials Check
+            Status
           </button>
           <button
             onClick={() => setActiveTab('guide')}
@@ -134,7 +127,7 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            Apple Developer Setup Guide
+            Setup
           </button>
           <button
             onClick={() => setActiveTab('json')}
@@ -145,7 +138,7 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
             }`}
           >
             <FileCode className="w-3.5 h-3.5" />
-            Inspect pass.json
+            pass.json
           </button>
           <button
             onClick={() => setActiveTab('webservice')}
@@ -156,7 +149,7 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
             }`}
           >
             <BellRing className="w-3.5 h-3.5" />
-            Apple Web Service & APNs
+            Pass updates
           </button>
         </div>
 
@@ -165,7 +158,22 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-3 text-[#6B7280]">
               <RefreshCw className="w-6 h-6 animate-spin text-[#141518]" />
-              <p className="text-xs">Inspecting server Apple Wallet certificates & configuration...</p>
+              <p className="text-xs">Checking...</p>
+            </div>
+          ) : !status ? (
+            <div className="space-y-4 text-sm text-[#374151] leading-relaxed">
+              <p className="font-semibold text-[#141518]">Apple Wallet is off in this demo.</p>
+              <p>
+                Apple only accepts passes signed with a paid Apple Developer certificate, and signing needs a
+                server. This demo has neither. The web card does the same job on any phone, Android or iPhone.
+              </p>
+              <p className="text-xs text-[#6B7280]">
+                The code to build and sign a pass is in the repo, but it has not been tested with real Apple
+                certificates.{' '}
+                <a href={`${REPO_URL}/blob/main/docs/APPLE_WALLET.md`} target="_blank" rel="noreferrer" className="underline text-[#141518]">
+                  How it would be set up
+                </a>
+              </p>
             </div>
           ) : activeTab === 'status' ? (
             <div className="space-y-5">
@@ -183,8 +191,8 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
                 <div className="space-y-1">
                   <div className="text-sm font-semibold">
                     {status?.isConfigured 
-                      ? 'Apple Wallet Server Ready (Live .pkpass signing active)' 
-                      : 'Apple Developer Certificates Needed on Server'}
+                      ? 'Certificates found on the server' 
+                      : 'Apple certificates needed on the server'}
                   </div>
                   <p className="text-xs leading-relaxed opacity-90">
                     {status?.statusMessage}
@@ -213,7 +221,7 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
                     {status?.passTypeIdValue || 'APPLE_PASS_TYPE_IDENTIFIER not set'}
                   </div>
                   <p className="text-[11px] text-[#6B7280]">
-                    Registered on developer.apple.com (e.g. <code className="font-mono">pass.com.looply.loyalty</code>)
+                    Registered on developer.apple.com (e.g. <code className="font-mono">pass.com.example.looply</code>)
                   </p>
                 </div>
 
@@ -321,21 +329,13 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
                 <div className="p-3.5 rounded-xl border border-[#E8E8E4] bg-[#FFFFFF] space-y-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#141518]">APNs Push Updates</span>
-                    {status?.apnsConfigured ? (
-                      <span className="text-[11px] font-mono text-emerald-600 flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> Enabled
-                      </span>
-                    ) : (
-                      <span className="text-[11px] font-mono text-neutral-500 flex items-center gap-1">
-                        Manual Refresh
-                      </span>
-                    )}
+                    <span className="text-[11px] font-mono text-neutral-500">Not built yet</span>
                   </div>
                   <div className="text-[11px] text-[#4B5563]">
                     {status?.registeredDevicesCount || 0} device(s) registered
                   </div>
                   <p className="text-[11px] text-[#6B7280]">
-                    Triggers silent pushes when customer earns stamps or redeems
+                    Saved passes refresh when the customer opens them in Wallet
                   </p>
                 </div>
 
@@ -374,8 +374,8 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
           ) : activeTab === 'guide' ? (
             <div className="space-y-4 text-xs text-[#374151]">
               <div className="p-3.5 bg-blue-50/60 border border-blue-200 rounded-xl text-blue-900 text-xs">
-                <span className="font-semibold">Zero-Cost Policy Notice: </span>
-                Apple charges $99/year for an Apple Developer Account. Do NOT purchase this account until you are ready to launch in production. The app runs in fully functional Demo Mode with QR codes and web passes in the meantime.
+                <span className="font-semibold">Cost: </span>
+                Apple charges $99 a year for a developer account. The web card works without it.
               </div>
 
               <div className="space-y-3">
@@ -386,8 +386,8 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
                   </p>
                   <ol className="list-decimal list-inside space-y-1 text-[11px] text-[#4B5563]">
                     <li>Click <strong>+</strong> to add an Identifier, choose <strong>Pass Type IDs</strong>.</li>
-                    <li>Description: <code className="font-mono bg-[#F6F6F4] px-1 rounded">Looply Mumbai Loyalty Pass</code></li>
-                    <li>Identifier: <code className="font-mono bg-[#F6F6F4] px-1 rounded">pass.com.looply.loyalty</code> (or your custom domain).</li>
+                    <li>Description: <code className="font-mono bg-[#F6F6F4] px-1 rounded">Looply stamp card</code></li>
+                    <li>Identifier: <code className="font-mono bg-[#F6F6F4] px-1 rounded">pass.com.example.looply</code> (or your custom domain).</li>
                   </ol>
                 </div>
 
@@ -417,7 +417,7 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
 
                 <div className="border border-[#E8E8E4] rounded-xl p-4 bg-[#FFFFFF]">
                   <h3 className="text-xs font-semibold text-[#141518] mb-1">Step 4: Add to Environment Variables</h3>
-                  <p className="text-[11px] text-[#6B7280] mb-2">Paste the contents of <code className="font-mono">pass_cert.pem</code>, <code className="font-mono">pass_key.pem</code>, and <code className="font-mono">wwdr_cert.pem</code> into your server environment variables or Cloud Run secrets.</p>
+                  <p className="text-[11px] text-[#6B7280] mb-2">Paste the contents of <code className="font-mono">pass_cert.pem</code>, <code className="font-mono">pass_key.pem</code>, and <code className="font-mono">wwdr_cert.pem</code> into your server environment variables.</p>
                 </div>
               </div>
             </div>
@@ -425,7 +425,7 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[#6B7280]">
-                  Official PassKit specification schema for card token: <strong className="text-[#141518]">{cardToken}</strong>
+                  Pass data for card: <strong className="text-[#141518]">{cardToken}</strong>
                 </span>
                 <button
                   onClick={() => handleCopy(JSON.stringify(passJson, null, 2), 'json')}
@@ -468,15 +468,16 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
               </div>
 
               <div className="p-4 rounded-xl border border-[#E8E8E4] bg-white space-y-2">
-                <h4 className="font-semibold text-xs text-[#141518]">Over-The-Air Pass Updates (APNs Push Lifecycle):</h4>
+                <h4 className="font-semibold text-xs text-[#141518]">How a saved pass would update</h4>
                 <p className="text-[11px] leading-relaxed text-[#4B5563]">
-                  When staff in Mumbai award a stamp (e.g. at Subko or Truefitt &amp; Hill), Looply's server sends a silent APNs push notification (empty payload <code className="font-mono">{}</code>) to all registered Apple devices. The Apple device immediately wakes up, queries the server for changes, downloads the updated pass, and updates the stamp count on the user's Apple Watch and iPhone lock screen.
+                  After a stamp, the server should send an empty push to each device that saved the pass. The device then
+                  asks the server for the new version. The endpoints above exist. Sending the push to Apple is not built yet.
                 </p>
               </div>
 
               {status?.recentPushLogs && status.recentPushLogs.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="font-semibold text-xs text-[#141518]">Recent Push Dispatch Log:</h4>
+                  <h4 className="font-semibold text-xs text-[#141518]">Recent update requests</h4>
                   <div className="border border-[#E8E8E4] rounded-lg overflow-hidden divide-y divide-[#E8E8E4] text-[11px]">
                     {status.recentPushLogs.map((log: any, idx: number) => (
                       <div key={idx} className="p-2.5 flex items-center justify-between bg-white">
@@ -499,7 +500,7 @@ export const AppleWalletDiagnosticsModal: React.FC<AppleWalletDiagnosticsModalPr
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-3.5 border-t border-[#E8E8E4] bg-[#FBFBFA]">
           <span className="text-[11px] text-[#6B7280]">
-            Looply v1.0 · Apple PassKit &amp; Web Service Engine
+            Not tested with real Apple certificates
           </span>
           <button
             onClick={onClose}

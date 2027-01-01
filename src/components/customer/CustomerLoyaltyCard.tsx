@@ -20,6 +20,8 @@ import {
   Info
 } from 'lucide-react';
 import { Business, LoyaltyProgramme, Customer, CustomerMembership, LoyaltyTransaction } from '../../types/index.ts';
+import { cardLink, copyText } from '../../lib/links.ts';
+import { fetchWalletStatus } from '../../lib/wallet.ts';
 import { AppleWalletDiagnosticsModal } from '../wallet/AppleWalletDiagnosticsModal.tsx';
 
 interface CustomerLoyaltyCardProps {
@@ -45,12 +47,12 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
 
   const stampsEarned = membership.currentStamps;
   const stampsRequired = programme.stampsRequired;
+  // Pick a width that fills whole rows for the common card sizes
+  const stampColumns = stampsRequired % 5 === 0 ? 5 : stampsRequired % 4 === 0 ? 4 : 6;
   const isRewardReady = stampsEarned >= stampsRequired;
   const progressPercent = Math.min(100, Math.round((stampsEarned / stampsRequired) * 100));
 
-  const cardUrl = typeof window !== 'undefined' 
-    ? `${window.location.origin}/?card=${customer.cardToken}` 
-    : `https://looply.in/card/${customer.cardToken}`;
+  const cardUrl = cardLink(customer.cardToken);
 
   // Generate dynamic crisp QR code
   useEffect(() => {
@@ -65,25 +67,20 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
     }).then(setQrDataUrl).catch(console.error);
   }, [customer.cardToken]);
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(cardUrl);
+  const handleCopyLink = async () => {
+    if (!(await copyText(cardUrl))) {
+      window.prompt('Copy your card link', cardUrl);
+      return;
+    }
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
   const handleWalletButtonClick = async () => {
-    try {
-      // First check config status on server
-      const res = await fetch('/api/wallet/config-status');
-      const data = await res.json();
-      if (data.isConfigured) {
-        // Direct download of genuine signed .pkpass
-        window.location.href = `/api/wallet/passes/${customer.cardToken}/download`;
-      } else {
-        // Open diagnostic modal showing missing credentials & setup guide
-        setShowWalletModal(true);
-      }
-    } catch {
+    const status = await fetchWalletStatus();
+    if (status?.isConfigured) {
+      window.location.href = `/api/wallet/passes/${customer.cardToken}/download`;
+    } else {
       setShowWalletModal(true);
     }
   };
@@ -106,11 +103,12 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
         <div className="p-3.5 bg-white border border-[#E8E8E4] rounded-2xl shadow-sm flex items-start justify-between gap-3 text-xs">
           <div className="space-y-1">
             <span className="font-semibold text-[#141518] flex items-center gap-1.5">
-              <Bookmark className="w-4 h-4 text-[#D4FF00] fill-black" />
-              Save to your Phone's Home Screen
+              <Bookmark className="w-4 h-4" />
+              Keep this card on your home screen
             </span>
             <p className="text-[#6B7280]">
-              In Safari, tap the <strong>Share</strong> button at bottom, then choose <strong>"Add to Home Screen"</strong> for instant 1-tap counter access without an app download.
+              <strong>Android:</strong> in Chrome, open the menu and choose "Add to Home screen".<br />
+              <strong>iPhone:</strong> in Safari, tap Share, then "Add to Home Screen".
             </p>
           </div>
           <button 
@@ -136,7 +134,7 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-mono tracking-widest uppercase text-[#D4FF00]">
-                Digital Loyalty Pass
+                Stamp card
               </span>
               <span className="text-neutral-500">·</span>
               <span className="text-[10px] text-neutral-400 font-medium">
@@ -161,7 +159,7 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
           <div className="flex items-center justify-between text-xs">
             <span className="text-neutral-400 flex items-center gap-1.5 font-medium">
               {getIcon()}
-              Next Reward Goal
+              Next reward
             </span>
             <span className="font-mono text-sm font-bold text-[#D4FF00] tabular-nums">
               {stampsEarned} / {stampsRequired} stamps
@@ -180,7 +178,7 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
             <span className="truncate">{programme.rewardDescription}</span>
             {isRewardReady && (
               <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#D4FF00] text-black">
-                Reward Ready!
+                Ready
               </span>
             )}
           </div>
@@ -189,11 +187,11 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
         {/* Visual Stamp Grid */}
         <div className="relative z-10 mb-6">
           <div className="flex items-center justify-between text-[11px] text-neutral-400 uppercase font-mono tracking-wider mb-2.5">
-            <span>Stamp Collection Grid</span>
-            <span>{stampsRequired - stampsEarned > 0 ? `${stampsRequired - stampsEarned} more needed` : 'Unlocked!'}</span>
+            <span>Your stamps</span>
+            <span>{stampsRequired - stampsEarned > 0 ? `${stampsRequired - stampsEarned} more needed` : 'Card full'}</span>
           </div>
 
-          <div className="grid grid-cols-5 sm:grid-cols-6 gap-2.5">
+          <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${stampColumns}, minmax(0, 1fr))` }}>
             {Array.from({ length: stampsRequired }).map((_, index) => {
               const isFilled = index < stampsEarned;
               const isNext = index === stampsEarned;
@@ -236,10 +234,10 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
               </div>
               <div className="space-y-0.5 flex-1">
                 <div className="text-xs font-black uppercase tracking-wider">
-                  Complimentary Reward Unlocked
+                  Reward ready
                 </div>
                 <p className="text-xs font-medium leading-snug">
-                  Show this card to the barista or stylist at the counter to redeem your <strong>{programme.rewardDescription}</strong>!
+                  Show this card at the counter to claim: <strong>{programme.rewardDescription}</strong>.
                 </p>
               </div>
             </div>
@@ -249,7 +247,7 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
         {/* Customer Identifier & Counter QR Box */}
         <div className="relative z-10 p-5 rounded-2xl bg-white text-[#141518] shadow-inner text-center space-y-3">
           <div className="flex items-center justify-between text-xs border-b border-neutral-100 pb-2">
-            <span className="text-neutral-500 font-medium">Customer Member</span>
+            <span className="text-neutral-500 font-medium">Member</span>
             <span className="font-semibold text-[#141518]">{customer.displayName}</span>
           </div>
 
@@ -269,13 +267,13 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
           {/* Token display */}
           <div className="space-y-1">
             <div className="text-[11px] text-neutral-400 font-mono tracking-wide uppercase">
-              Secure Member Token
+              Card code
             </div>
             <div className="font-mono text-base font-bold tracking-widest text-[#141518] select-all">
               {customer.cardToken}
             </div>
             <p className="text-[11px] text-neutral-500">
-              Cashier scans this code to award stamps or verify rewards
+              Show this code at the counter to collect a stamp
             </p>
           </div>
         </div>
@@ -283,7 +281,7 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
         {/* Card Footer */}
         <div className="relative z-10 mt-5 pt-4 border-t border-neutral-800 flex items-center justify-between text-[11px] text-neutral-400">
           <span>Member since {new Date(customer.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span>
-          <span className="font-mono tabular-nums text-neutral-300">{membership.totalLifetimeStamps} Lifetime Stamps</span>
+          <span className="font-mono tabular-nums text-neutral-300">{membership.totalLifetimeStamps} stamps in total</span>
         </div>
 
       </div>
@@ -293,7 +291,26 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
           ========================================================================= */}
       <div className="space-y-2.5">
         
-        {/* Official Style Add to Apple Wallet Button */}
+        {/* Secondary Action Buttons */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            onClick={handleCopyLink}
+            className="py-2.5 px-3 rounded-xl bg-white border border-[#E8E8E4] hover:bg-[#F6F6F4] text-xs font-semibold text-[#141518] flex items-center justify-center gap-1.5 transition-colors"
+          >
+            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+            {copiedLink ? 'Link copied' : 'Copy card link'}
+          </button>
+
+          <button
+            onClick={() => setShowHomePrompt(true)}
+            className="py-2.5 px-3 rounded-xl bg-white border border-[#E8E8E4] hover:bg-[#F6F6F4] text-xs font-semibold text-[#141518] flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Bookmark className="w-3.5 h-3.5 text-[#141518]" />
+            Add to phone
+          </button>
+        </div>
+
+        {/* Apple Wallet: an extra for iPhone users, off in the static demo */}
         <button
           onClick={handleWalletButtonClick}
           className="w-full h-13 rounded-2xl bg-[#000000] text-white hover:bg-neutral-900 border border-neutral-800 flex items-center justify-center gap-3 shadow-lg active:scale-[0.99] transition-all px-4 cursor-pointer"
@@ -307,36 +324,14 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
           <span className="text-sm font-semibold tracking-wide">
             Add to Apple Wallet
           </span>
-          <span className="text-[10px] text-neutral-400 bg-neutral-800 px-2 py-0.5 rounded font-mono">
-            .pkpass
-          </span>
         </button>
-
-        {/* Secondary Action Buttons */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            onClick={handleCopyLink}
-            className="py-2.5 px-3 rounded-xl bg-white border border-[#E8E8E4] hover:bg-[#F6F6F4] text-xs font-semibold text-[#141518] flex items-center justify-center gap-1.5 transition-colors"
-          >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-            {copiedLink ? 'Card Link Copied!' : 'Copy Card Link'}
-          </button>
-
-          <button
-            onClick={() => setShowHomePrompt(true)}
-            className="py-2.5 px-3 rounded-xl bg-white border border-[#E8E8E4] hover:bg-[#F6F6F4] text-xs font-semibold text-[#141518] flex items-center justify-center gap-1.5 transition-colors"
-          >
-            <Bookmark className="w-3.5 h-3.5 text-[#141518]" />
-            Add to Phone
-          </button>
-        </div>
 
       </div>
 
       {/* Outlet Details & Terms */}
       <div className="p-4 rounded-2xl bg-white border border-[#E8E8E4] space-y-3 text-xs">
         <div className="font-semibold text-[#141518] flex items-center justify-between border-b border-[#E8E8E4] pb-2">
-          <span>Outlet &amp; Programme Details</span>
+          <span>Outlet details</span>
           <span className="text-[11px] text-[#6B7280] font-normal">{business.city}</span>
         </div>
 
@@ -353,7 +348,7 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
           )}
           <div className="flex items-start gap-2">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-            <span>Stamps are verified atomically by verified staff at checkout. No app download needed.</span>
+            <span>Stamps are added by staff at the counter. No app needed.</span>
           </div>
         </div>
       </div>
@@ -361,13 +356,13 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
       {/* Chronological Visit Ledger for Customer */}
       <div className="p-4 rounded-2xl bg-white border border-[#E8E8E4] space-y-3 text-xs">
         <div className="font-semibold text-[#141518] flex items-center justify-between border-b border-[#E8E8E4] pb-2">
-          <span>Your Activity History</span>
+          <span>Your visits</span>
           <span className="text-[11px] text-[#6B7280] font-mono tabular-nums">{transactions.length} entries</span>
         </div>
 
         {transactions.length === 0 ? (
           <div className="py-6 text-center text-[#9CA3AF] text-xs">
-            No stamps recorded yet. Present your card at checkout to start earning!
+            No stamps yet. Show your card at the counter to get your first one.
           </div>
         ) : (
           <div className="space-y-2 divide-y divide-[#F6F6F4]">
@@ -376,9 +371,9 @@ export const CustomerLoyaltyCard: React.FC<CustomerLoyaltyCardProps> = ({
                 <div className="space-y-0.5">
                   <div className="font-semibold text-[#141518] flex items-center gap-1.5">
                     {tx.type === 'reward_redeemed' ? (
-                      <span className="text-amber-700">Reward Redeemed</span>
+                      <span className="text-amber-700">Reward claimed</span>
                     ) : (
-                      <span className="text-emerald-700">+1 Stamp Earned</span>
+                      <span className="text-emerald-700">{tx.stampChange === 1 ? 'Stamp added' : `${tx.stampChange} stamps added`}</span>
                     )}
                     <span className="text-[10px] text-[#9CA3AF]">by {tx.staffName}</span>
                   </div>

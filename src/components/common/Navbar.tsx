@@ -1,12 +1,10 @@
 import React from 'react';
-import { Sparkles, QrCode } from 'lucide-react';
 
 interface NavbarProps {
   activeView: string;
   onNavigate: (view: string) => void;
   userType: 'merchant' | 'customer' | 'admin';
   onChangeUserType: (type: 'merchant' | 'customer' | 'admin') => void;
-  businessName: string;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -14,11 +12,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   userType,
   onChangeUserType,
-  businessName,
 }) => {
   return (
-    <header className="sticky top-0 z-40 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-[#E8E8E4]">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-8 px-4 sm:px-6 h-16">
+    <header className="print:hidden sticky top-0 z-40 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-[#E8E8E4]">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 md:gap-8 px-4 sm:px-6 h-16">
         
         {/* Zone 1: Single element brand wordmark */}
         <div className="flex items-center gap-3 shrink-0">
@@ -49,7 +46,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   activeView === 'terminal' ? 'text-[#141518] border-b-2 border-[#141518]' : ''
                 }`}
               >
-                Cashier Terminal
+                Terminal
               </button>
               <button
                 onClick={() => onNavigate('programmes')}
@@ -68,12 +65,28 @@ export const Navbar: React.FC<NavbarProps> = ({
                 Customers
               </button>
               <button
+                onClick={() => onNavigate('standee')}
+                className={`whitespace-nowrap transition-colors hover:text-[#141518] py-1 ${
+                  activeView === 'standee' ? 'text-[#141518] border-b-2 border-[#141518]' : ''
+                }`}
+              >
+                Counter QR
+              </button>
+              <button
+                onClick={() => onNavigate('staff')}
+                className={`whitespace-nowrap transition-colors hover:text-[#141518] py-1 ${
+                  activeView === 'staff' ? 'text-[#141518] border-b-2 border-[#141518]' : ''
+                }`}
+              >
+                Team
+              </button>
+              <button
                 onClick={() => onNavigate('settings')}
                 className={`whitespace-nowrap transition-colors hover:text-[#141518] py-1 ${
                   activeView === 'settings' ? 'text-[#141518] border-b-2 border-[#141518]' : ''
                 }`}
               >
-                Apple Wallet &amp; Settings
+                Settings
               </button>
             </>
           )}
@@ -86,7 +99,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   activeView === 'customer_card' ? 'text-[#141518] border-b-2 border-[#141518]' : ''
                 }`}
               >
-                My Loyalty Card
+                My Card
               </button>
               <button
                 onClick={() => onNavigate('customer_enroll')}
@@ -94,7 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   activeView === 'customer_enroll' ? 'text-[#141518] border-b-2 border-[#141518]' : ''
                 }`}
               >
-                Enroll New Card
+                Join a Card
               </button>
             </>
           )}
@@ -104,7 +117,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onNavigate('admin')}
               className="text-[#141518] border-b-2 border-[#141518] py-1 whitespace-nowrap"
             >
-              Platform Merchants
+              All businesses
             </button>
           )}
         </nav>
@@ -120,7 +133,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-[#6B7280] hover:text-[#141518]'
               }`}
             >
-              Business POS
+              Business
             </button>
             <button
               onClick={() => onChangeUserType('customer')}
@@ -130,7 +143,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-[#6B7280] hover:text-[#141518]'
               }`}
             >
-              Customer Pass
+              Customer
             </button>
             <button
               onClick={() => onChangeUserType('admin')}
@@ -140,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-[#6B7280] hover:text-[#141518]'
               }`}
             >
-              SaaS Admin
+              Admin
             </button>
           </div>
         </div>

@@ -57,10 +57,10 @@ export class MissingAppleCredentialsError extends Error {
  */
 export function buildPassJsonObject(input: PassGenerationInput): PassJson {
   const { business, programme, customer, membership, authToken, appUrl } = input;
-  const passTypeId = process.env.APPLE_PASS_TYPE_IDENTIFIER || 'pass.com.looply.loyalty';
+  const passTypeId = process.env.APPLE_PASS_TYPE_IDENTIFIER || 'pass.com.example.looply';
   const teamId = process.env.APPLE_TEAM_IDENTIFIER || 'XXXXXXXXXX';
 
-  const cardWebUrl = `${appUrl}/card/${customer.cardToken}`;
+  const cardWebUrl = `${appUrl}/?card=${encodeURIComponent(customer.cardToken)}`;
   const webServiceBaseUrl = `${appUrl}/api/wallet/v1`;
 
   const isRewardReady = membership.currentStamps >= programme.stampsRequired;
