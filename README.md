@@ -1,6 +1,6 @@
 # Looply
 
-> Stamp cards for Indian cafes, salons and bakeries that live on the customer's phone, with no app to install. **Demo: [heetsanghvvii.github.io/looply](https://heetsanghvvii.github.io/looply/)** · **[Read the PRD](docs/PRD.md)**
+> Stamp cards for Indian cafes, salons and bakeries that live on the customer's phone, with no app to install. **Demo: [heetsanghvvii.github.io/looply](https://heetsanghvvii.github.io/looply/)** · **[Read the PRD](docs/PRD.md)** · **[Business plan](docs/Business_Plan.pdf)**
 >
 > Product by [Heet Sanghvi](https://github.com/heetsanghvvii), Product Manager.
 >
